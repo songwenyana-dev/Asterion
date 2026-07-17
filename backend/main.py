@@ -1,12 +1,50 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.database.database import Base
+from app.database.database import engine
+
+# Import models
+from app.models.dataset import Dataset
 
 from app.api.router import router
-from app.core.config import settings
+
+
+Base.metadata.create_all(bind=engine)
+
 
 app = FastAPI(
-    title=settings.APP_NAME,
-    description=settings.APP_DESCRIPTION,
-    version=settings.APP_VERSION,
+    title="Asterion",
+    description="Decision Intelligence Platform",
+    version="0.4.0"
 )
 
+
+# ==========================================
+# CORS
+# ==========================================
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ==========================================
+# Routes
+# ==========================================
+
 app.include_router(router)
+
+
+@app.get("/")
+def root():
+    return {
+        "message": "Welcome to Asterion",
+        "status": "running"
+    }

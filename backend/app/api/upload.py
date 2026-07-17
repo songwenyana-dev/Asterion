@@ -1,8 +1,12 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from sqlalchemy.orm import Session
 
-from app.services.dataset_profiler import DatasetProfiler
+from app.database.database import get_db
+from app.engines.orchestrator import AsterionOrchestrator
 from app.services.dataset_reader import DatasetReader
+from app.services.dataset_service import DatasetService
 from app.services.upload_service import UploadService
+from app.storage.dataset_storage import DatasetStorage
 
 router = APIRouter(
     prefix="/upload",
@@ -11,27 +15,52 @@ router = APIRouter(
 
 upload_service = UploadService()
 dataset_reader = DatasetReader()
-dataset_profiler = DatasetProfiler()
+dataset_storage = DatasetStorage()
+dataset_service = DatasetService()
+orchestrator = AsterionOrchestrator()
 
 
 @router.post("/")
-async def upload_dataset(file: UploadFile = File(...)):
+async def upload_dataset(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
     """
-    Upload a dataset and generate a profile.
+    Upload a dataset, store it permanently,
+    register it in the database,
+    and generate the Asterion Dashboard.
     """
 
+    # Validate upload
     if not await upload_service.validate_upload(file):
         raise HTTPException(
             status_code=400,
             detail="Only CSV and Excel files are supported."
         )
 
+    # Store dataset
+    storage = await dataset_storage.save(file)
+
+    # Read dataset
     dataframe = await dataset_reader.read(file)
 
-    profile = dataset_profiler.profile(dataframe)
+    # Run Asterion
+    result = orchestrator.process(
+        dataframe=dataframe,
+        dataset_id=storage["dataset_id"],
+        filename=file.filename
+    )
 
-    return {
-        "filename": file.filename,
-        "status": "accepted",
-        "profile": profile
-    }
+    # Register dataset
+    dataset_service.create_dataset(
+        db=db,
+        dataset_id=storage["dataset_id"],
+        original_filename=file.filename,
+        stored_filename=storage["filename"],
+        file_path=storage["path"],
+        rows=result["profile"]["rows"],
+        columns=result["profile"]["columns"],
+    )
+
+    # Return complete dashboard
+    return result["dashboard"]
