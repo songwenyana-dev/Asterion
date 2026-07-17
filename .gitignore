@@ -1,42 +1,22 @@
-# ==========================
 # Python
-# ==========================
-
 __pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.venv/
+*.pyc
+
+# Virtual environment
 venv/
-env/
-
-# ==========================
-# Node.js
-# ==========================
-
-node_modules/
-
-# ==========================
-# Environment Variables
-# ==========================
-
 .env
 
-# ==========================
-# VS Code
-# ==========================
+# Database files
+*.db
 
-.vscode/
+# Uploaded datasets
+backend/datasets/
 
-# ==========================
-# Logs
-# ==========================
+# User uploads
+uploads/
 
-*.log
+# Frontend dependencies
+frontend/node_modules/
 
-# ==========================
-# Operating System
-# ==========================
-
-Thumbs.db
-.DS_Store
+# Build files
+frontend/dist/
