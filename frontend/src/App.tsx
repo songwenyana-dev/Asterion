@@ -10,6 +10,7 @@ import PredictivePanel from "./components/PredictivePanel";
 import Visualizations from "./components/Visualizations";
 import ExecutiveSummary from "./components/ExecutiveSummary";
 import Insights from "./components/Insights";
+import ForecastingPanel from "./components/ForecastingPanel";
 
 function App() {
 
@@ -61,6 +62,10 @@ function App() {
             />
 
             <PredictivePanel
+                dashboard={dashboard}
+            />
+
+            <ForecastingPanel
                 dashboard={dashboard}
             />
 

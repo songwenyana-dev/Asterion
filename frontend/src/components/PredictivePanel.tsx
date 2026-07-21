@@ -1,6 +1,6 @@
-type Props = {
+interface Props {
     dashboard: any;
-};
+}
 
 export default function PredictivePanel({ dashboard }: Props) {
 
@@ -8,159 +8,217 @@ export default function PredictivePanel({ dashboard }: Props) {
 
     const predictive = dashboard.predictive;
 
-    if (!predictive || !predictive.available) {
+    if (!predictive?.available) {
+
         return (
-            <div
-                style={{
-                    marginTop: 35,
-                    background: "#1e293b",
-                    padding: 25,
-                    borderRadius: 12
-                }}
-            >
-                <h2>Predictive Intelligence</h2>
+
+            <div style={{ marginTop: 40 }}>
+
+                <h2>
+                    Predictive Intelligence
+                </h2>
 
                 <p>
-                    No predictive model could be generated for this dataset.
+                    No predictive model could be trained.
                 </p>
+
             </div>
+
         );
+
     }
 
     return (
 
-        <div
-            style={{
-                marginTop: 35,
-                background: "#1e293b",
-                padding: 25,
-                borderRadius: 12
-            }}
-        >
+        <div style={{ marginTop: 40 }}>
 
-            <h2
-                style={{
-                    marginBottom: 25
-                }}
-            >
+            <h2>
                 Predictive Intelligence
             </h2>
 
-            <div
-                style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(2,1fr)",
-                    gap: 30
-                }}
-            >
+            <h3>
+                Prediction Summary
+            </h3>
 
-                <div>
+            <table>
 
-                    <h3>Prediction Summary</h3>
+                <tbody>
 
-                    <table>
+                    <tr>
+                        <td><strong>Problem Type</strong></td>
+                        <td>{predictive.problem_type}</td>
+                    </tr>
 
-                        <tbody>
+                    <tr>
+                        <td><strong>Target Variable</strong></td>
+                        <td>{predictive.target}</td>
+                    </tr>
 
-                            <tr>
-                                <td>Problem Type</td>
-                                <td>{predictive.problem_type}</td>
+                    <tr>
+                        <td><strong>Model</strong></td>
+                        <td>{predictive.model}</td>
+                    </tr>
+
+                    <tr>
+                        <td><strong>Target Confidence</strong></td>
+                        <td>{predictive.target_confidence}%</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+            <h3 style={{ marginTop: 30 }}>
+                Why Asterion Selected This Target
+            </h3>
+
+            <ul>
+
+                {predictive.target_reasoning.map(
+                    (reason: string) => (
+
+                        <li key={reason}>
+                            {reason}
+                        </li>
+
+                    )
+                )}
+
+            </ul>
+
+            <h3 style={{ marginTop: 30 }}>
+                Model Performance
+            </h3>
+
+            <table>
+
+                <tbody>
+
+                    {Object.entries(
+                        predictive.metrics
+                    ).map(
+                        ([metric, value]) => (
+
+                            <tr key={metric}>
+
+                                <td>
+                                    {metric.toUpperCase()}
+                                </td>
+
+                                <td>
+                                    {
+                                        value == null
+                                            ? "N/A"
+                                            : String(value)
+                                    }
+                                </td>
+
                             </tr>
 
-                            <tr>
-                                <td>Target Variable</td>
-                                <td>{predictive.target}</td>
+                        )
+                    )}
+
+                </tbody>
+
+            </table>
+
+            <h3 style={{ marginTop: 30 }}>
+                Top Predictive Features
+            </h3>
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>
+                            Feature
+                        </th>
+
+                        <th>
+                            Importance
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {predictive.top_features.map(
+                        (feature: any) => (
+
+                            <tr key={feature.feature}>
+
+                                <td>
+                                    {feature.feature}
+                                </td>
+
+                                <td>
+                                    {feature.importance.toFixed(4)}
+                                </td>
+
                             </tr>
 
-                            <tr>
-                                <td>Model</td>
-                                <td>{predictive.model}</td>
+                        )
+                    )}
+
+                </tbody>
+
+            </table>
+
+            <h3 style={{ marginTop: 30 }}>
+                Target Rankings
+            </h3>
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Column</th>
+
+                        <th>Score</th>
+
+                        <th>Type</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {predictive.target_rankings.map(
+                        (candidate: any) => (
+
+                            <tr key={candidate.column}>
+
+                                <td>
+                                    {candidate.column}
+                                </td>
+
+                                <td>
+                                    {candidate.score}
+                                </td>
+
+                                <td>
+                                    {
+                                        candidate.numeric
+                                            ? "Numeric"
+                                            : "Categorical"
+                                    }
+                                </td>
+
                             </tr>
 
-                        </tbody>
+                        )
+                    )}
 
-                    </table>
+                </tbody>
 
-                </div>
-
-                <div>
-
-                    <h3>Performance</h3>
-
-                    <table>
-
-                        <tbody>
-
-                            {(Object.entries(predictive.metrics) as [string, unknown][])
-                                .map(([metric, value]) => (
-
-                                    <tr key={metric}>
-
-                                        <td>{metric.toUpperCase()}</td>
-
-                                        <td>
-                                            {value == null ? "N/A" : String(value)}
-                                        </td>
-
-                                    </tr>
-
-                                ))}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-            <div
-                style={{
-                    marginTop: 35
-                }}
-            >
-
-                <h3>Top Predictive Features</h3>
-
-                <table
-                    style={{
-                        width: "100%"
-                    }}
-                >
-
-                    <thead>
-
-                        <tr>
-
-                            <th align="left">Feature</th>
-
-                            <th align="left">Importance</th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        {predictive.top_features.map(
-                            (item: any, index: number) => (
-
-                                <tr key={index}>
-
-                                    <td>{item.feature}</td>
-
-                                    <td>{item.importance}</td>
-
-                                </tr>
-
-                            )
-                        )}
-
-                    </tbody>
-
-                </table>
-
-            </div>
+            </table>
 
         </div>
 
