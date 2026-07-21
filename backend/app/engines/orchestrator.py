@@ -3,8 +3,10 @@ from app.engines.dashboard_engine import DashboardEngine
 from app.engines.discovery_engine import DiscoveryEngine
 from app.engines.insight_engine import InsightEngine
 from app.engines.intelligence_engine import IntelligenceEngine
+from app.engines.predictive_engine import PredictiveEngine
 from app.engines.recommendation_engine import RecommendationEngine
 from app.engines.report_engine import ReportEngine
+from app.engines.statistical_engine import StatisticalEngine
 from app.engines.visualization_engine import VisualizationEngine
 
 from app.services.dataset_profiler import DatasetProfiler
@@ -12,20 +14,31 @@ from app.services.dataset_profiler import DatasetProfiler
 
 class AsterionOrchestrator:
     """
-    Coordinates every intelligence engine inside Asterion.
+    Central Intelligence Coordinator
     """
 
     def __init__(self):
 
         self.profiler = DatasetProfiler()
 
+        self.statistical_engine = StatisticalEngine()
+
         self.intelligence_engine = IntelligenceEngine()
+
         self.analytics_engine = AnalyticsEngine()
+
+        self.predictive_engine = PredictiveEngine()
+
         self.discovery_engine = DiscoveryEngine()
+
         self.insight_engine = InsightEngine()
+
         self.visualization_engine = VisualizationEngine()
+
         self.recommendation_engine = RecommendationEngine()
+
         self.report_engine = ReportEngine()
+
         self.dashboard_engine = DashboardEngine()
 
     def process(
@@ -35,50 +48,52 @@ class AsterionOrchestrator:
         filename: str
     ):
 
-        # Dataset Profile
-        profile = self.profiler.profile(dataframe)
+        profile = self.profiler.profile(
+            dataframe
+        )
 
-        # Executive Summary
+        statistics = self.statistical_engine.generate(
+            dataframe
+        )
+
         executive_summary = self.intelligence_engine.generate_report(
             profile
         )
 
-        # Analytics
         analytics = self.analytics_engine.analyze(
             dataframe
         )
 
-        # Discoveries
+        predictive = self.predictive_engine.predict(
+            dataframe
+        )
+
         discoveries = self.discovery_engine.discover(
             dataframe
         )
 
-        # Insights
         insights = self.insight_engine.generate(
             dataframe,
             profile,
             discoveries
         )
 
-        # Visualization Plan
         visualizations = self.visualization_engine.generate(
             dataframe
         )
 
-        # Recommendations
         recommendations = self.recommendation_engine.recommend(
-            profile
+            profile,
+            discoveries
         )
 
-        # Executive Report
         report = self.report_engine.generate(
             profile=profile,
             executive_summary=executive_summary,
             analytics=analytics,
-            recommendations=recommendations,
+            recommendations=recommendations
         )
 
-        # Dashboard
         dashboard = self.dashboard_engine.build(
             dataset_id=dataset_id,
             filename=filename,
@@ -86,11 +101,12 @@ class AsterionOrchestrator:
             executive_summary=executive_summary,
             discoveries=discoveries,
             insights=insights,
+            recommendations=recommendations,
             visualizations=visualizations,
+            statistics=statistics,
+            analytics=analytics,
+            predictive=predictive,
             report=report,
         )
 
-        return {
-            "profile": profile,
-            "dashboard": dashboard
-        }
+        return dashboard

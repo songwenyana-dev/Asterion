@@ -1,6 +1,7 @@
 class DashboardEngine:
     """
-    Builds the complete dashboard returned to the frontend.
+    Builds the complete enterprise dashboard
+    returned to the frontend.
     """
 
     def build(
@@ -11,17 +12,23 @@ class DashboardEngine:
         executive_summary: dict,
         discoveries: dict,
         insights: dict,
+        recommendations: dict,
         visualizations: dict,
+        statistics: dict,
+        analytics: dict,
+        predictive: dict,
         report: dict,
     ) -> dict:
 
-        dashboard = {
+        return {
+
             "dataset": {
                 "dataset_id": dataset_id,
-                "filename": filename
+                "filename": filename,
             },
 
             "overview": {
+
                 "health_score":
                     executive_summary["dataset_health_score"],
 
@@ -37,9 +44,27 @@ class DashboardEngine:
                 "missing_values":
                     profile["missing_values"],
 
-                "duplicates":
-                    profile["duplicate_rows"]
+                "duplicate_rows":
+                    profile["duplicate_rows"],
+
+                "memory_usage_kb":
+                    profile["memory_usage_kb"],
+
+                "numeric_columns":
+                    profile["numeric_columns"],
+
+                "categorical_columns":
+                    profile["categorical_columns"],
             },
+
+            "statistics":
+                statistics,
+
+            "analytics":
+                analytics,
+
+            "predictive":
+                predictive,
 
             "executive_summary":
                 executive_summary,
@@ -50,11 +75,12 @@ class DashboardEngine:
             "insights":
                 insights,
 
+            "recommendations":
+                recommendations,
+
             "visualizations":
                 visualizations,
 
             "report":
-                report
+                report,
         }
-
-        return dashboard

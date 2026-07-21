@@ -4,7 +4,13 @@ type Props = {
 
 function Insights({ dashboard }: Props) {
 
-    const insights = dashboard?.insights;
+    const insights = dashboard?.insights?.insights ?? [];
+
+    const recommendations =
+        dashboard?.recommendations?.business_recommendations ?? [];
+
+    const nextActions =
+        dashboard?.recommendations?.next_actions ?? [];
 
     return (
         <div
@@ -15,28 +21,71 @@ function Insights({ dashboard }: Props) {
                 marginBottom: "20px"
             }}
         >
-            <h2>Insights</h2>
+            <h2>Business Intelligence</h2>
 
-            {!insights ? (
-                <p
-                    style={{
-                        marginTop: "15px"
-                    }}
-                >
-                    Waiting for analysis...
-                </p>
+            <h3 style={{ marginTop: "25px" }}>
+                Insights
+            </h3>
+
+            {insights.length === 0 ? (
+                <p>Waiting for analysis...</p>
             ) : (
-                <pre
-                    style={{
-                        marginTop: "20px",
-                        whiteSpace: "pre-wrap",
-                        fontSize: "15px",
-                        lineHeight: "1.7"
-                    }}
-                >
-                    {JSON.stringify(insights, null, 2)}
-                </pre>
+                <ul>
+                    {insights.map((item: string, index: number) => (
+                        <li
+                            key={index}
+                            style={{
+                                marginTop: "10px"
+                            }}
+                        >
+                            {item}
+                        </li>
+                    ))}
+                </ul>
             )}
+
+            <h3
+                style={{
+                    marginTop: "30px"
+                }}
+            >
+                Recommendations
+            </h3>
+
+            <ul>
+                {recommendations.map((item: string, index: number) => (
+                    <li
+                        key={index}
+                        style={{
+                            marginTop: "10px"
+                        }}
+                    >
+                        {item}
+                    </li>
+                ))}
+            </ul>
+
+            <h3
+                style={{
+                    marginTop: "30px"
+                }}
+            >
+                Next Actions
+            </h3>
+
+            <ul>
+                {nextActions.map((item: string, index: number) => (
+                    <li
+                        key={index}
+                        style={{
+                            marginTop: "10px"
+                        }}
+                    >
+                        {item}
+                    </li>
+                ))}
+            </ul>
+
         </div>
     );
 }

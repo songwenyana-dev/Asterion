@@ -1,33 +1,37 @@
 class RecommendationEngine:
     """
-    Generates business and analytics recommendations
-    based on a dataset profile.
+    Generates actionable business, analytics and machine learning
+    recommendations from a dataset profile.
     """
 
-    def recommend(self, profile: dict) -> dict:
+    def recommend(self, profile: dict, discoveries: dict) -> dict:
 
         recommendations = []
         suggested_models = []
         suggested_visualizations = []
+        next_actions = []
 
         numeric = len(profile["numeric_columns"])
         categorical = len(profile["categorical_columns"])
 
-        # Machine Learning Recommendations
-        if numeric >= 2:
-            suggested_models.append("Regression")
+        # ---------- Machine Learning ----------
 
-        if categorical >= 1 and numeric >= 1:
-            suggested_models.append("Classification")
+        if discoveries["target_candidates"]:
+            suggested_models.extend([
+                "Regression",
+                "Classification"
+            ])
 
         if numeric >= 2:
             suggested_models.append("Clustering")
 
-        # Visualization Recommendations
-        if numeric >= 1:
+        # ---------- Visualizations ----------
+
+        if numeric:
             suggested_visualizations.extend([
                 "Histogram",
-                "Box Plot"
+                "Box Plot",
+                "Distribution Plot"
             ])
 
         if numeric >= 2:
@@ -36,16 +40,17 @@ class RecommendationEngine:
                 "Scatter Plot"
             ])
 
-        if categorical >= 1:
+        if categorical:
             suggested_visualizations.extend([
                 "Bar Chart",
                 "Pie Chart"
             ])
 
-        # Business Recommendations
+        # ---------- Data Quality ----------
+
         if profile["missing_values"] > 0:
             recommendations.append(
-                "Clean missing values before performing advanced analytics."
+                "Impute or remove missing values before predictive modelling."
             )
 
         if profile["duplicate_rows"] > 0:
@@ -53,23 +58,50 @@ class RecommendationEngine:
                 "Remove duplicate records to improve data quality."
             )
 
+        if discoveries["constant_columns"]:
+            recommendations.append(
+                "Remove constant columns because they carry no predictive value."
+            )
+
+        if discoveries["identifier_columns"]:
+            recommendations.append(
+                "Exclude identifier columns from machine learning models."
+            )
+
+        if discoveries["high_cardinality_columns"]:
+            recommendations.append(
+                "Review high-cardinality columns before encoding."
+            )
+
+        # ---------- Business ----------
+
         if numeric >= 2:
             recommendations.append(
-                "Run correlation analysis to identify relationships between variables."
+                "Perform correlation and feature importance analysis."
             )
 
-        if numeric >= 1:
+        if categorical:
             recommendations.append(
-                "Dataset is suitable for predictive machine learning."
+                "Explore customer or operational segmentation."
             )
 
-        if categorical >= 1:
+        if discoveries["target_candidates"]:
             recommendations.append(
-                "Perform segmentation analysis on categorical variables."
+                "Dataset appears suitable for supervised machine learning."
             )
+
+        # ---------- Next Actions ----------
+
+        next_actions.extend([
+            "Explore interactive visualizations.",
+            "Generate executive report.",
+            "Build predictive model.",
+            "Run optimization analysis."
+        ])
 
         return {
-            "recommended_models": suggested_models,
-            "recommended_visualizations": suggested_visualizations,
-            "business_recommendations": recommendations
+            "recommended_models": sorted(set(suggested_models)),
+            "recommended_visualizations": sorted(set(suggested_visualizations)),
+            "business_recommendations": recommendations,
+            "next_actions": next_actions
         }

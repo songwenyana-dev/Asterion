@@ -3,6 +3,11 @@ import { useState } from "react";
 import UploadDataset from "./components/upload/UploadDataset";
 import KPICards from "./components/KPICards";
 import DatasetOverview from "./components/DatasetOverview";
+import DatasetExplorer from "./components/DatasetExplorer";
+import StatisticsPanel from "./components/StatisticsPanel";
+import AnalyticsPanel from "./components/AnalyticsPanel";
+import PredictivePanel from "./components/PredictivePanel";
+import Visualizations from "./components/Visualizations";
 import ExecutiveSummary from "./components/ExecutiveSummary";
 import Insights from "./components/Insights";
 
@@ -11,6 +16,7 @@ function App() {
     const [dashboard, setDashboard] = useState<any>(null);
 
     return (
+
         <div
             style={{
                 minHeight: "100vh",
@@ -20,6 +26,7 @@ function App() {
                 fontFamily: "Inter, Arial, sans-serif"
             }}
         >
+
             <h1
                 style={{
                     fontSize: "3rem",
@@ -29,18 +36,50 @@ function App() {
                 ASTERION
             </h1>
 
-            <UploadDataset onUploadComplete={setDashboard} />
+            <UploadDataset
+                onUploadComplete={setDashboard}
+            />
 
-            <KPICards dashboard={dashboard} />
+            <KPICards
+                dashboard={dashboard}
+            />
 
-            <DatasetOverview dashboard={dashboard} />
+            <DatasetOverview
+                dashboard={dashboard}
+            />
 
-            <ExecutiveSummary dashboard={dashboard} />
+            <DatasetExplorer
+                dashboard={dashboard}
+            />
 
-            <Insights dashboard={dashboard} />
+            <StatisticsPanel
+                dashboard={dashboard}
+            />
+
+            <AnalyticsPanel
+                dashboard={dashboard}
+            />
+
+            <PredictivePanel
+                dashboard={dashboard}
+            />
+
+            <Visualizations
+                dashboard={dashboard}
+            />
+
+            <ExecutiveSummary
+                dashboard={dashboard}
+            />
+
+            <Insights
+                dashboard={dashboard}
+            />
 
         </div>
+
     );
+
 }
 
 export default App;

@@ -3,57 +3,74 @@ import pandas as pd
 
 class InsightEngine:
     """
-    Generates business and statistical insights from a dataset.
+    Generates business-friendly insights from dataset profiling
+    and discovery results.
     """
 
     def generate(self, df: pd.DataFrame, profile: dict, discoveries: dict) -> dict:
 
         insights = []
 
-        # Missing values
+        # Dataset quality
         if profile["missing_values"] == 0:
             insights.append(
-                "No missing values detected. Dataset is complete."
+                "Dataset quality is excellent. No missing values were detected."
             )
         else:
             insights.append(
-                f"The dataset contains {profile['missing_values']} missing values."
+                f"{profile['missing_values']} missing values were detected and should be addressed before advanced analytics."
             )
 
-        # Duplicate rows
         if profile["duplicate_rows"] == 0:
             insights.append(
-                "No duplicate records detected."
+                "No duplicate records were found."
             )
         else:
             insights.append(
-                f"The dataset contains {profile['duplicate_rows']} duplicate rows."
+                f"{profile['duplicate_rows']} duplicate records were detected."
             )
 
-        # Potential primary keys
-        for column in discoveries["potential_primary_keys"]:
+        # Primary keys
+        if discoveries["potential_primary_keys"]:
             insights.append(
-                f"'{column}' appears to be a unique identifier."
+                "Potential unique identifiers detected: "
+                + ", ".join(discoveries["potential_primary_keys"])
             )
 
         # Constant columns
-        for column in discoveries["constant_columns"]:
+        if discoveries["constant_columns"]:
             insights.append(
-                f"'{column}' contains only one unique value and may not be useful for analysis."
+                "Columns with no variation: "
+                + ", ".join(discoveries["constant_columns"])
+            )
+
+        # Binary columns
+        if discoveries["binary_columns"]:
+            insights.append(
+                "Binary variables detected: "
+                + ", ".join(discoveries["binary_columns"])
             )
 
         # Target candidates
-        for column in discoveries["target_candidates"]:
+        if discoveries["target_candidates"]:
             insights.append(
-                f"'{column}' is a potential prediction target."
+                "Potential prediction targets identified: "
+                + ", ".join(discoveries["target_candidates"])
             )
 
-        # Correlation insights
+        # Missing values by column
+        for column, percent in discoveries["percentage_missing"].items():
+            if percent >= 20:
+                insights.append(
+                    f"'{column}' has {percent}% missing values and requires attention."
+                )
+
+        # Correlation analysis
         numeric_df = df.select_dtypes(include="number")
 
         if numeric_df.shape[1] >= 2:
 
-            correlation = numeric_df.corr()
+            correlation = numeric_df.corr(numeric_only=True)
 
             reported = set()
 
@@ -79,7 +96,7 @@ class InsightEngine:
                         )
 
                         insights.append(
-                            f"Strong {direction} correlation detected between '{col1}' and '{col2}' ({value:.2f})."
+                            f"Strong {direction} relationship detected between '{col1}' and '{col2}' ({value:.2f})."
                         )
 
                         reported.add(pair)

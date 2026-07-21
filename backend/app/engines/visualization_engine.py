@@ -3,43 +3,40 @@ import pandas as pd
 
 class VisualizationEngine:
     """
-    Determines the most appropriate visualizations
-    for a dataset.
+    Generates visualization metadata for the frontend.
     """
 
     def generate(self, df: pd.DataFrame) -> dict:
 
-        visualizations = []
+        numeric_columns = (
+            df.select_dtypes(include="number")
+            .columns
+            .tolist()
+        )
 
-        numeric_columns = df.select_dtypes(include="number").columns.tolist()
+        categorical_columns = (
+            df.select_dtypes(exclude="number")
+            .columns
+            .tolist()
+        )
 
-        categorical_columns = df.select_dtypes(
-            exclude="number"
-        ).columns.tolist()
+        histograms = []
+        boxplots = []
+        bar_charts = []
+        scatter_plots = []
+        correlation_heatmap = None
 
-        # Histograms
+        # Histograms & Box Plots
         for column in numeric_columns:
-            visualizations.append({
-                "type": "histogram",
-                "column": column,
-                "title": f"{column} Distribution"
-            })
+
+            histograms.append(column)
+
+            boxplots.append(column)
 
         # Bar Charts
         for column in categorical_columns:
-            visualizations.append({
-                "type": "bar",
-                "column": column,
-                "title": f"{column} Counts"
-            })
 
-        # Correlation Heatmap
-        if len(numeric_columns) >= 2:
-            visualizations.append({
-                "type": "correlation_heatmap",
-                "columns": numeric_columns,
-                "title": "Correlation Matrix"
-            })
+            bar_charts.append(column)
 
         # Scatter Plots
         if len(numeric_columns) >= 2:
@@ -48,13 +45,22 @@ class VisualizationEngine:
 
                 for j in range(i + 1, len(numeric_columns)):
 
-                    visualizations.append({
-                        "type": "scatter",
+                    scatter_plots.append({
                         "x": numeric_columns[i],
-                        "y": numeric_columns[j],
-                        "title": f"{numeric_columns[i]} vs {numeric_columns[j]}"
+                        "y": numeric_columns[j]
                     })
 
+        # Correlation Heatmap
+        if len(numeric_columns) >= 2:
+
+            correlation_heatmap = {
+                "columns": numeric_columns
+            }
+
         return {
-            "recommended_visualizations": visualizations
+            "histograms": histograms,
+            "boxplots": boxplots,
+            "bar_charts": bar_charts,
+            "scatter_plots": scatter_plots,
+            "correlation_heatmap": correlation_heatmap,
         }

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.database.database import get_db
 from app.engines.orchestrator import AsterionOrchestrator
+from app.schemas.dashboard import DashboardSchema
 from app.services.dataset_reader import DatasetReader
 from app.services.dataset_service import DatasetService
 from app.services.upload_service import UploadService
@@ -20,7 +21,10 @@ dataset_service = DatasetService()
 orchestrator = AsterionOrchestrator()
 
 
-@router.post("/")
+@router.post(
+    "/",
+    response_model=DashboardSchema
+)
 async def upload_dataset(
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
@@ -28,7 +32,7 @@ async def upload_dataset(
     """
     Upload a dataset, store it permanently,
     register it in the database,
-    and generate the Asterion Dashboard.
+    and generate the complete Asterion Dashboard.
     """
 
     # Validate upload
@@ -44,8 +48,8 @@ async def upload_dataset(
     # Read dataset
     dataframe = await dataset_reader.read(file)
 
-    # Run Asterion
-    result = orchestrator.process(
+    # Generate dashboard
+    dashboard = orchestrator.process(
         dataframe=dataframe,
         dataset_id=storage["dataset_id"],
         filename=file.filename
@@ -58,9 +62,8 @@ async def upload_dataset(
         original_filename=file.filename,
         stored_filename=storage["filename"],
         file_path=storage["path"],
-        rows=result["profile"]["rows"],
-        columns=result["profile"]["columns"],
+        rows=dashboard["overview"]["rows"],
+        columns=dashboard["overview"]["columns"],
     )
 
-    # Return complete dashboard
-    return result["dashboard"]
+    return DashboardSchema.model_validate(dashboard)
