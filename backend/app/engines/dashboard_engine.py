@@ -16,6 +16,7 @@ class DashboardEngine:
         visualizations: dict,
         statistics: dict,
         analytics: dict,
+        forecasting: dict,
         predictive: dict,
         report: dict,
     ) -> dict:
@@ -65,6 +66,9 @@ class DashboardEngine:
 
             "predictive":
                 predictive,
+
+            "forecasting":
+                forecasting,
 
             "executive_summary":
                 executive_summary,

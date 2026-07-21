@@ -3,45 +3,53 @@ import pandas as pd
 
 class TargetSelectionEngine:
     """
-    Determines the most appropriate prediction target
-    for a dataset using explainable heuristics.
+    Enterprise Target Selection Engine
+
+    Automatically scores every column and selects the
+    most suitable prediction target.
     """
 
     BUSINESS_KEYWORDS = {
+
         "salary",
-        "income",
-        "revenue",
-        "sales",
         "price",
-        "amount",
-        "cost",
+        "sales",
+        "revenue",
+        "income",
         "profit",
+        "cost",
+        "amount",
+        "value",
         "score",
         "rating",
         "risk",
-        "value",
+        "default",
+        "fraud",
+        "churn",
+        "purchase",
         "target",
-        "label",
         "class",
-        "outcome",
+        "label",
+        "status"
+
     }
 
     IDENTIFIER_KEYWORDS = {
+
         "id",
         "uuid",
-        "guid",
-        "employeeid",
-        "customerid",
-        "orderid",
-        "userid",
-        "index",
+        "code",
+        "number",
+        "index"
+
     }
 
-    def select_target(self, dataframe: pd.DataFrame):
+    def select_target(
+        self,
+        dataframe: pd.DataFrame
+    ) -> dict:
 
         candidates = []
-
-        total_rows = len(dataframe)
 
         for column in dataframe.columns:
 
@@ -49,111 +57,175 @@ class TargetSelectionEngine:
 
             reasons = []
 
-            lower = column.lower()
+            column_name = column.lower()
 
-            # -------------------------
-            # Ignore identifier names
-            # -------------------------
+            unique = dataframe[column].nunique()
 
-            if lower in self.IDENTIFIER_KEYWORDS:
+            total = len(dataframe)
+
+            missing = dataframe[column].isna().sum()
+
+            numeric = pd.api.types.is_numeric_dtype(
+                dataframe[column]
+            )
+
+            # ----------------------------
+            # Business Keywords
+            # ----------------------------
+
+            if any(
+                word in column_name
+                for word in self.BUSINESS_KEYWORDS
+            ):
+
+                score += 50
+
+                reasons.append(
+                    "Business outcome detected"
+                )
+
+            # ----------------------------
+            # Identifier Detection
+            # ----------------------------
+
+            if any(
+                word in column_name
+                for word in self.IDENTIFIER_KEYWORDS
+            ):
 
                 score -= 100
 
-                reasons.append("Identifier column")
-
-            # -------------------------
-            # Prefer business variables
-            # -------------------------
-
-            for keyword in self.BUSINESS_KEYWORDS:
-
-                if keyword in lower:
-
-                    score += 60
-
-                    reasons.append(
-                        f"Business keyword ({keyword})"
-                    )
-
-            unique_ratio = dataframe[column].nunique(dropna=False) / max(total_rows, 1)
-
-            # -------------------------
-            # Penalize high-cardinality identifiers
-            # -------------------------
-
-            if unique_ratio > 0.95:
-
-                score -= 50
-
                 reasons.append(
-                    "Nearly unique values"
+                    "Identifier column"
                 )
 
-            # -------------------------
-            # Prefer numeric targets
-            # -------------------------
+            # ----------------------------
+            # Numeric Columns
+            # ----------------------------
 
-            if pd.api.types.is_numeric_dtype(dataframe[column]):
+            if numeric:
 
                 score += 20
 
-                reasons.append("Numeric variable")
+                reasons.append(
+                    "Numeric variable"
+                )
 
-            else:
+            # ----------------------------
+            # Missing Values
+            # ----------------------------
+
+            if missing == 0:
 
                 score += 10
 
-                reasons.append("Categorical variable")
+                reasons.append(
+                    "No missing values"
+                )
 
-            # -------------------------
-            # Avoid constant columns
-            # -------------------------
+            # ----------------------------
+            # High Cardinality
+            # ----------------------------
 
-            if dataframe[column].nunique() <= 1:
+            ratio = unique / total
 
-                score -= 100
+            if ratio > 0.90:
 
-                reasons.append("Constant column")
+                score -= 30
 
-            candidates.append({
+                reasons.append(
+                    "High cardinality"
+                )
 
-                "column": column,
+            elif ratio < 0.05:
 
-                "score": score,
+                score -= 20
 
-                "reasons": reasons
+                reasons.append(
+                    "Low information content"
+                )
 
-            })
+            # ----------------------------
+            # Classification Candidate
+            # ----------------------------
 
-        candidates.sort(
+            if unique <= 20:
+
+                score += 10
+
+                reasons.append(
+                    "Classification candidate"
+                )
+
+            # ----------------------------
+            # Regression Candidate
+            # ----------------------------
+
+            if numeric and unique > 20:
+
+                score += 15
+
+                reasons.append(
+                    "Regression candidate"
+                )
+
+            candidates.append(
+
+                {
+
+                    "column": column,
+
+                    "score": score,
+
+                    "reasons": reasons,
+
+                    "numeric": numeric,
+
+                    "unique_values": int(unique)
+
+                }
+
+            )
+
+        candidates = sorted(
+
+            candidates,
+
             key=lambda x: x["score"],
+
             reverse=True
+
         )
 
-        selected = candidates[0]
+        winner = candidates[0]
 
-        target = selected["column"]
+        confidence = min(
 
-        if pd.api.types.is_numeric_dtype(dataframe[target]):
+            100,
 
-            if dataframe[target].nunique() > 15:
+            max(
 
-                problem_type = "Regression"
+                50,
 
-            else:
+                winner["score"]
 
-                problem_type = "Classification"
+            )
 
-        else:
-
-            problem_type = "Classification"
+        )
 
         return {
 
-            "target": target,
+            "target": winner["column"],
 
-            "problem_type": problem_type,
+            "problem_type":
+                "Regression"
+                if winner["numeric"]
+                else "Classification",
 
-            "ranking": candidates
+            "confidence": confidence,
+
+            "reasoning": winner["reasons"],
+
+            "rankings": candidates
 
         }

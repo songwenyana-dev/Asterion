@@ -11,6 +11,8 @@ from app.engines.visualization_engine import VisualizationEngine
 
 from app.services.dataset_profiler import DatasetProfiler
 
+from app.engines.forecasting_engine import ForecastingEngine
+
 
 class AsterionOrchestrator:
     """
@@ -41,6 +43,8 @@ class AsterionOrchestrator:
 
         self.dashboard_engine = DashboardEngine()
 
+        self.forecasting_engine = ForecastingEngine()
+
     def process(
         self,
         dataframe,
@@ -61,6 +65,10 @@ class AsterionOrchestrator:
         )
 
         analytics = self.analytics_engine.analyze(
+            dataframe
+        )
+
+        forecasting = self.forecasting_engine.forecast(
             dataframe
         )
 
@@ -107,6 +115,7 @@ class AsterionOrchestrator:
             analytics=analytics,
             predictive=predictive,
             report=report,
+            forecasting=forecasting,
         )
 
         return dashboard

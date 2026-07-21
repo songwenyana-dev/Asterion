@@ -1,5 +1,5 @@
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
@@ -38,9 +38,9 @@ class MachineLearningEngine:
 
     def train(self, dataframe: pd.DataFrame) -> dict:
 
-        # -------------------------------------
+        # -------------------------------------------------
         # Intelligent Target Selection
-        # -------------------------------------
+        # -------------------------------------------------
 
         selection = self.target_selector.select_target(
             dataframe
@@ -50,9 +50,9 @@ class MachineLearningEngine:
 
         problem_type = selection["problem_type"]
 
-        # -------------------------------------
+        # -------------------------------------------------
         # Prepare Features
-        # -------------------------------------
+        # -------------------------------------------------
 
         X = dataframe.drop(columns=[target])
 
@@ -70,7 +70,7 @@ class MachineLearningEngine:
             [
                 (
                     "imputer",
-                    SimpleImputer(strategy="median")
+                    SimpleImputer(strategy="median"),
                 )
             ]
         )
@@ -79,14 +79,12 @@ class MachineLearningEngine:
             [
                 (
                     "imputer",
-                    SimpleImputer(strategy="most_frequent")
+                    SimpleImputer(strategy="most_frequent"),
                 ),
                 (
                     "encoder",
-                    OneHotEncoder(
-                        handle_unknown="ignore"
-                    )
-                )
+                    OneHotEncoder(handle_unknown="ignore"),
+                ),
             ]
         )
 
@@ -95,13 +93,13 @@ class MachineLearningEngine:
                 (
                     "num",
                     numeric_pipeline,
-                    numeric_features
+                    numeric_features,
                 ),
                 (
                     "cat",
                     categorical_pipeline,
-                    categorical_features
-                )
+                    categorical_features,
+                ),
             ]
         )
 
@@ -130,27 +128,27 @@ class MachineLearningEngine:
             [
                 (
                     "preprocessor",
-                    preprocessor
+                    preprocessor,
                 ),
                 (
                     "model",
-                    model
-                )
+                    model,
+                ),
             ]
         )
 
         pipeline.fit(
             X_train,
-            y_train
+            y_train,
         )
 
         predictions = pipeline.predict(
             X_test
         )
 
-        # -------------------------------------
+        # -------------------------------------------------
         # Model Evaluation
-        # -------------------------------------
+        # -------------------------------------------------
 
         if regression:
 
@@ -159,14 +157,14 @@ class MachineLearningEngine:
                 "r2": float(
                     r2_score(
                         y_test,
-                        predictions
+                        predictions,
                     )
                 ),
 
                 "mae": float(
                     mean_absolute_error(
                         y_test,
-                        predictions
+                        predictions,
                     )
                 ),
 
@@ -174,10 +172,10 @@ class MachineLearningEngine:
                     np.sqrt(
                         mean_squared_error(
                             y_test,
-                            predictions
+                            predictions,
                         )
                     )
-                )
+                ),
 
             }
 
@@ -188,7 +186,7 @@ class MachineLearningEngine:
                 "accuracy": float(
                     accuracy_score(
                         y_test,
-                        predictions
+                        predictions,
                     )
                 ),
 
@@ -196,15 +194,15 @@ class MachineLearningEngine:
                     f1_score(
                         y_test,
                         predictions,
-                        average="weighted"
+                        average="weighted",
                     )
-                )
+                ),
 
             }
 
-        # -------------------------------------
+        # -------------------------------------------------
         # Feature Importance
-        # -------------------------------------
+        # -------------------------------------------------
 
         model_object = pipeline.named_steps["model"]
 
@@ -218,27 +216,25 @@ class MachineLearningEngine:
 
         for name, score in zip(
             transformed_columns,
-            importances
+            importances,
         ):
 
             feature_importance.append(
-
                 {
                     "feature": str(name),
-                    "importance": float(score)
+                    "importance": float(score),
                 }
-
             )
 
         feature_importance = sorted(
             feature_importance,
             key=lambda x: x["importance"],
-            reverse=True
+            reverse=True,
         )
 
-        # -------------------------------------
+        # -------------------------------------------------
         # Return Intelligence
-        # -------------------------------------
+        # -------------------------------------------------
 
         return {
 
@@ -257,6 +253,13 @@ class MachineLearningEngine:
 
             "feature_importance": feature_importance[:15],
 
+            # Explainable Target Selection
             "target_selection": selection,
+
+            "target_confidence": selection["confidence"],
+
+            "target_reasoning": selection["reasoning"],
+
+            "target_rankings": selection["rankings"],
 
         }
