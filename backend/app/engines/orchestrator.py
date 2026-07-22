@@ -13,6 +13,8 @@ from app.services.dataset_profiler import DatasetProfiler
 
 from app.engines.forecasting_engine import ForecastingEngine
 
+from app.engines.optimization import OptimizationEngine
+
 
 class AsterionOrchestrator:
     """
@@ -45,6 +47,8 @@ class AsterionOrchestrator:
 
         self.forecasting_engine = ForecastingEngine()
 
+        self.optimization_engine = OptimizationEngine()
+
     def process(
         self,
         dataframe,
@@ -71,6 +75,14 @@ class AsterionOrchestrator:
         forecasting = self.forecasting_engine.forecast(
             dataframe
         )
+
+        optimization = self.optimization_engine.optimize(
+            dataframe
+        )
+
+        print("================ OPTIMIZATION DEBUG ================")
+        print(optimization)
+        print("====================================================")
 
         predictive = self.predictive_engine.predict(
             dataframe
@@ -116,6 +128,7 @@ class AsterionOrchestrator:
             predictive=predictive,
             report=report,
             forecasting=forecasting,
+            optimization=optimization,
         )
 
         return dashboard

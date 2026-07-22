@@ -34,6 +34,8 @@ class DashboardSchema(BaseModel):
 
     forecasting: dict[str, Any]
 
+    optimization: dict[str, Any]
+
     executive_summary: dict[str, Any]
 
     discoveries: dict[str, Any]
