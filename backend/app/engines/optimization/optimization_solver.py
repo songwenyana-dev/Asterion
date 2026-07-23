@@ -16,10 +16,24 @@ class OptimizationSolver:
 
     def solve(
         self,
-        objective: dict,
-        variables: list[dict],
-        constraints: list[dict],
-    ) -> dict[str, Any]:
+        model: dict,
+    ) -> dict:
+
+        objective = model["objective"]
+
+        variables = model["variables"]["variables"]
+
+        constraints = model["constraints"]["constraints"]
+
+        objective_vector = model["objective_vector"]
+
+        constraint_matrix = model["constraint_matrix"]
+
+        constraint_bounds = model["constraint_bounds"]
+
+        variable_bounds = model["variable_bounds"]
+
+        solver = model["solver"]
 
         if not variables:
 
@@ -34,47 +48,11 @@ class OptimizationSolver:
 
         n = len(variables)
 
-        # Default objective coefficients.
-        #
-        # In v1 every decision variable contributes equally.
-        # In v2 these coefficients will be inferred from the
-        # dataset using correlation, regression and business
-        # heuristics.
-
-        c = np.ones(n, dtype=float)
-
-        if objective["direction"] == "maximize":
-            c = -c
-
-        A = []
-        b = []
-
-        for constraint in constraints:
-
-            coeffs = constraint["coefficients"]
-
-            if len(coeffs) != n:
-                continue
-
-            A.append(coeffs)
-            b.append(constraint["bound"])
-
-        bounds = []
-
-        for variable in variables:
-
-            bounds.append(
-                (
-                    variable.get("lower_bound", 0.0),
-                    variable.get("upper_bound"),
-                )
-            )
-
         result = linprog(
-            c=c,
-            A_ub=A if A else None,
-            b_ub=b if b else None,
-            bounds=bounds,
+            c=objective_vector,
+            A_ub=constraint_matrix,
+            b_ub=constraint_bounds,
+            bounds=variable_bounds,
             method="highs",
         )
 
@@ -89,10 +67,7 @@ class OptimizationSolver:
                 "message": result.message,
             }
 
-        objective_value = float(result.fun)
-
-        if objective["direction"] == "maximize":
-            objective_value *= -1
+        objective_value = result.fun
 
         decision_variables = {
             variables[i]["name"]: round(float(result.x[i]), 4)

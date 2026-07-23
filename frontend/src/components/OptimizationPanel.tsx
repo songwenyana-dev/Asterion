@@ -8,6 +8,13 @@ export default function OptimizationPanel({ dashboard }: Props) {
 
     const optimization = dashboard.optimization;
 
+    console.log("========== OPTIMIZATION PANEL ==========");
+    console.log(dashboard);
+    console.log(dashboard.optimization);
+    console.log("========================================");
+
+    console.log("OPTIMIZATION PANEL:", optimization);
+
     if (!optimization) {
         return (
             <div className="asterion-card">
@@ -17,7 +24,7 @@ export default function OptimizationPanel({ dashboard }: Props) {
         );
     }
 
-
+    const readiness = optimization.readiness || {};
     const objective = optimization.objective || {};
     const solution = optimization.solution || {};
     const summary = optimization.executive_summary || {};
@@ -26,7 +33,7 @@ export default function OptimizationPanel({ dashboard }: Props) {
         solution.decision_variables || {};
 
     const constraints =
-        optimization.constraints || [];
+        optimization.constraints?.constraints || [];
 
 
     return (
@@ -49,7 +56,88 @@ export default function OptimizationPanel({ dashboard }: Props) {
 
             </div>
 
+            {/* OPTIMIZATION READINESS */}
 
+            <div className="asterion-card">
+
+                <h3>
+                    Optimization Readiness
+                </h3>
+
+                <div className="grid grid-cols-2 gap-4">
+
+                    <div>
+
+                        <strong>Status</strong>
+
+                        <p>
+                            {readiness.ready ? "Ready" : "Not Ready"}
+                        </p>
+
+                    </div>
+
+                    <div>
+
+                        <strong>Readiness Score</strong>
+
+                        <p>
+                            {
+                                readiness.score !== undefined
+                                    ? `${Math.round(readiness.score * 100)}%`
+                                    : "N/A"
+                            }
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <p className="mt-3">
+
+                    {readiness.summary || "No readiness assessment available."}
+
+                </p>
+
+                {
+
+                    (readiness.reasons || []).length > 0 && (
+
+                        <div className="mt-4">
+
+                            <strong>
+                                Assessment
+                            </strong>
+
+                            <ul className="list-disc ml-6 mt-2">
+
+                            {
+
+                                readiness.reasons.map(
+                                    (
+                                        reason: string,
+                                        index: number
+                                    ) => (
+
+                                        <li key={index}>
+
+                                            {reason}
+
+                                        </li>
+
+                                    )
+                                )
+
+                            }
+
+                        </ul>
+
+                    </div>
+
+                )
+
+            }
+
+    </div>
 
             {/* EXECUTIVE KPIs */}
 
@@ -98,7 +186,7 @@ export default function OptimizationPanel({ dashboard }: Props) {
                     <h4>Objective Value</h4>
                     <p>
                         {
-                            solution.objective_value !== undefined
+                            solution.objective_value !== null && solution.objective_value !== undefined
                                 ?
                                 Number(solution.objective_value).toFixed(2)
                                 :
@@ -127,7 +215,7 @@ export default function OptimizationPanel({ dashboard }: Props) {
                     <li>
                         ✔ Solution Found:
                         {" "}
-                        {solution.status ? "Yes" : "No"}
+                        {solution.success ? "Yes" : "No"}
                     </li>
 
 

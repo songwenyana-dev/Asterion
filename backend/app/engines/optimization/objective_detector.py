@@ -12,6 +12,14 @@ class ObjectiveDetector:
     or minimized.
     """
 
+    BUSINESS_RELEVANCE_WEIGHT = 35
+    IDENTIFIER_PENALTY = -100
+    NUMERIC_WEIGHT = 20
+    VARIANCE_WEIGHT = 10
+    MISSING_VALUE_PENALTY = -10
+    CARDINALITY_WEIGHT = 10
+    KEYWORD_WEIGHT = 25
+
     MAXIMIZE_KEYWORDS = {
         "profit",
         "profits",
@@ -85,6 +93,8 @@ class ObjectiveDetector:
 
         numeric_columns = dataframe.select_dtypes(include="number").columns.tolist()
 
+        row_count = len(dataframe)
+
         if not numeric_columns:
 
             return {
@@ -99,50 +109,103 @@ class ObjectiveDetector:
         for column in numeric_columns:
 
             score = 0.0
+            reasons = []
 
             name = column.lower()
 
             tokens = re.findall(r"[a-zA-Z]+", name)
 
+            missing_ratio = dataframe[column].isna().mean()
+
+            variance = (
+                dataframe[column].var()
+                if dataframe[column].nunique() > 1
+                else 0
+            )
+
+            cardinality = (
+                dataframe[column].nunique()
+                / max(row_count, 1)
+            )
+
             for token in tokens:
 
                 if token in self.MAXIMIZE_KEYWORDS:
-                    score += 3
+                    score += self.KEYWORD_WEIGHT
+                    reasons.append("maximize keyword")
 
                 if token in self.MINIMIZE_KEYWORDS:
-                    score += 3
+                    score += self.KEYWORD_WEIGHT
+                    reasons.append("minimize keyword")
 
                 if token in self.BUSINESS_KEYWORDS:
-                    score += 2
+                    score += self.BUSINESS_RELEVANCE_WEIGHT
+                    reasons.append("business metric")
 
                 if token in self.IDENTIFIER_KEYWORDS:
-                    score -= 100
+                    score += self.IDENTIFIER_PENALTY
+                    reasons.append("identifier detected")
 
-            unique_ratio = dataframe[column].nunique() / max(len(dataframe), 1)
+            score += self.NUMERIC_WEIGHT
+            reasons.append("numeric variable")
 
-            score += unique_ratio
+            if variance > 0:
+                score += self.VARIANCE_WEIGHT
+                reasons.append("has variance")
 
-            ranked.append((column, score))
+            if missing_ratio == 0:
+                score += abs(self.MISSING_VALUE_PENALTY)
+                reasons.append("no missing values")
+            else:
+                score += self.MISSING_VALUE_PENALTY
+
+            if cardinality > 0.30:
+                score += self.CARDINALITY_WEIGHT
+                reasons.append("good cardinality")
+
+            ranked.append(
+                (
+                    column,
+                    score,
+                    reasons,
+                )
+            )
 
         ranked.sort(key=lambda x: x[1], reverse=True)
 
         objective = ranked[0][0]
 
+        best_score = ranked[0][1]
+
+        best_reasons = ranked[0][2]
+
         direction = self._infer_direction(objective)
 
-        confidence = min(0.99, 0.55 + ranked[0][1] / 10)
+        confidence = min(
+            0.99,
+            max(
+                0.20,
+                best_score / 100,
+            ),
+        )
+
+        best_reasons = list(dict.fromkeys(best_reasons))
 
         return {
             "objective": objective,
             "direction": direction,
             "confidence": round(confidence, 2),
-            "reason": f"'{objective}' received the highest optimization score.",
+            "reason": (
+                f"'{objective}' was selected based on "
+                f"{', '.join(best_reasons)}."
+            ),
             "ranking": [
                 {
-                    "column": c,
-                    "score": round(s, 3),
+                    "column": column,
+                    "score": round(score, 2),
+                    "reasons": reasons,
                 }
-                for c, s in ranked
+                for column, score, reasons in ranked
             ],
         }
 

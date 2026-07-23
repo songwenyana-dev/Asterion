@@ -7,14 +7,26 @@ import DatasetExplorer from "./components/DatasetExplorer";
 import StatisticsPanel from "./components/StatisticsPanel";
 import AnalyticsPanel from "./components/AnalyticsPanel";
 import PredictivePanel from "./components/PredictivePanel";
+import ForecastingPanel from "./components/ForecastingPanel";
+import OptimizationPanel from "./components/OptimizationPanel";
 import Visualizations from "./components/Visualizations";
 import ExecutiveSummary from "./components/ExecutiveSummary";
 import Insights from "./components/Insights";
-import ForecastingPanel from "./components/ForecastingPanel";
 
 function App() {
 
     const [dashboard, setDashboard] = useState<any>(null);
+
+    const handleUploadComplete = (data: any) => {
+
+        console.log("========== APP RECEIVED ==========");
+        console.log(data);
+        console.log(data.optimization);
+        console.log("==================================");
+
+        setDashboard(data);
+
+    };
 
     return (
 
@@ -38,7 +50,7 @@ function App() {
             </h1>
 
             <UploadDataset
-                onUploadComplete={setDashboard}
+                onUploadComplete={handleUploadComplete}
             />
 
             <KPICards
@@ -66,6 +78,10 @@ function App() {
             />
 
             <ForecastingPanel
+                dashboard={dashboard}
+            />
+
+            <OptimizationPanel
                 dashboard={dashboard}
             />
 

@@ -66,4 +66,16 @@ async def upload_dataset(
         columns=dashboard["overview"]["columns"],
     )
 
-    return DashboardSchema.model_validate(dashboard)
+    print("========== DASHBOARD TYPE ==========")
+    print(type(dashboard))
+    print(dashboard.keys())
+    print("====================================")
+
+    response = DashboardSchema.model_validate(dashboard)
+
+    print("========== API RESPONSE ==========")
+    print(response.model_dump().keys())
+    print(response.model_dump()["optimization"])
+    print("==================================")
+
+    return response

@@ -43,6 +43,41 @@ class VariableSelector:
         "roi",
     }
 
+    NUMERIC_WEIGHT = 20
+    VARIANCE_WEIGHT = 10
+    CARDINALITY_WEIGHT = 10
+    MISSING_VALUE_PENALTY = -10
+    BUSINESS_WEIGHT = 25
+    IDENTIFIER_PENALTY = -100
+    OBJECTIVE_PENALTY = -100
+
+    BUSINESS_VARIABLE_KEYWORDS = {
+        "budget",
+        "capacity",
+        "production",
+        "inventory",
+        "employees",
+        "employee",
+        "staff",
+        "hours",
+        "quantity",
+        "units",
+        "demand",
+        "supply",
+        "allocation",
+        "resource",
+        "resources",
+        "machine",
+        "machines",
+        "vehicle",
+        "vehicles",
+        "price",
+        "salary",
+        "cost",
+        "marketing",
+        "sales",
+    }
+
     def select(
         self,
         dataframe: pd.DataFrame,
@@ -65,17 +100,18 @@ class VariableSelector:
             rankings.append(
                 {
                     "column": column,
-                    "score": round(score, 3),
+                    "score": round(score["score"], 3),
+                    "reasons": score["reasons"],
                 }
             )
 
-            if score > 0:
+            if score["score"] > 0:
                 candidates.append(
                     {
                         "name": column,
                         "lower_bound": 0.0,
                         "upper_bound": None,
-                        "score": score,
+                        "score": score["score"],
                     }
                 )
 
@@ -100,10 +136,13 @@ class VariableSelector:
         dataframe: pd.DataFrame,
         column: str,
         objective: str | None,
-    ) -> float:
+    ) -> dict[str, object]:
 
         if objective and column == objective:
-            return -100.0
+            return {
+                "score": self.OBJECTIVE_PENALTY,
+                "reasons": ["objective column"],
+            }
 
         column_lower = column.lower()
 
@@ -121,7 +160,10 @@ class VariableSelector:
         for pattern in identifier_patterns:
 
             if pattern in column_lower:
-                return -100.0
+                return {
+                    "score": self.IDENTIFIER_PENALTY,
+                    "reasons": ["identifier detected"],
+                }
 
         datetime_patterns = [
             "date",
@@ -135,41 +177,84 @@ class VariableSelector:
         for pattern in datetime_patterns:
 
             if pattern in column_lower:
-                return -50.0
+                return {
+                    "score": -50.0,
+                    "reasons": ["datetime column"],
+                }
 
         score = 0.0
+        reasons = []
 
         tokens = re.findall(r"[A-Za-z]+", column_lower)
 
-        for token in tokens:
-
-            if token in self.OBJECTIVE_KEYWORDS:
-                score -= 2
-
         series = dataframe[column]
 
-        #
-        # Prefer continuous numeric variables
-        #
+        missing_ratio = series.isna().mean()
 
-        if pd.api.types.is_numeric_dtype(series):
-            score += 2
+        variance = (
+            series.var()
+            if series.nunique(dropna=True) > 1
+            else 0
+        )
 
-        unique_ratio = (
+        cardinality = (
             series.nunique(dropna=True)
             / max(len(series), 1)
         )
 
-        score += unique_ratio
+        for token in tokens:
+
+            if token in self.OBJECTIVE_KEYWORDS:
+                score -= 10
+                reasons.append("objective column")
+
+            if token in self.BUSINESS_VARIABLE_KEYWORDS:
+                score += self.BUSINESS_WEIGHT
+                reasons.append("business variable")
 
         #
-        # Penalize poor variables
+        # Numeric suitability
         #
 
-        if series.isna().mean() > 0.5:
-            score -= 2
+        if pd.api.types.is_numeric_dtype(series):
+            score += self.NUMERIC_WEIGHT
+            reasons.append("numeric")
+
+        #
+        # Variance
+        #
+
+        if variance > 0:
+            score += self.VARIANCE_WEIGHT
+            reasons.append("has variance")
+
+        #
+        # Missing values
+        #
+
+        if missing_ratio == 0:
+            score += abs(self.MISSING_VALUE_PENALTY)
+            reasons.append("no missing values")
+        else:
+            score += self.MISSING_VALUE_PENALTY
+
+        #
+        # Cardinality
+        #
+
+        if cardinality > 0.30:
+            score += self.CARDINALITY_WEIGHT
+            reasons.append("good cardinality")
+
+        #
+        # Constant columns
+        #
 
         if series.nunique(dropna=True) <= 1:
-            score -= 3
+            score -= 50
+            reasons.append("constant value")
 
-        return score
+        return {
+            "score": score,
+            "reasons": list(dict.fromkeys(reasons)),
+        }
