@@ -43,7 +43,7 @@ concern that belongs to a different layer.
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from types import MappingProxyType
 from typing import Any, FrozenSet, Mapping
@@ -221,7 +221,9 @@ class Provenance:
     provenance records, which is a repository concern.
     """
 
-    recorded_at: datetime = field(default_factory=datetime.utcnow)
+    recorded_at: datetime = field(
+        default_factory=lambda: datetime.now(UTC)
+    )
     """UTC timestamp of when this provenance was recorded."""
 
     def __post_init__(self):
@@ -305,6 +307,20 @@ class BusinessConcept:
     It may differ from the id suffix for readability.
     """
 
+    provenance: Provenance = field()
+    """Origin and evidence for this concept definition.
+
+    Required. Every concept must carry provenance. None is rejected
+    at construction time.
+
+    Example for a bootstrapped concept:
+        Provenance(
+            source="manual",
+            evidence={"method": "manual_bootstrap", "rationale": "Core business concept"},
+            confidence=1.0,
+        )
+    """
+
     description: str = ""
     """Human-readable definition of what this concept means.
 
@@ -360,20 +376,6 @@ class BusinessConcept:
     This is intentionally unstructured. Structured metadata
     schemas belong to the repository/ontology layer, not the
     domain primitive.
-    """
-
-    provenance: Provenance = field()
-    """Origin and evidence for this concept definition.
-
-    Required. Every concept must carry provenance. None is rejected
-    at construction time.
-
-    Example for a bootstrapped concept:
-        Provenance(
-            source="manual",
-            evidence={"method": "manual_bootstrap", "rationale": "Core business concept"},
-            confidence=1.0,
-        )
     """
 
     def __post_init__(self):

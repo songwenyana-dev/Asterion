@@ -4,6 +4,8 @@ import re
 
 import pandas as pd
 
+from .column_tokenizer import extract_keyword_tokens
+
 
 class ObjectiveDetector:
     """
@@ -19,6 +21,8 @@ class ObjectiveDetector:
     MISSING_VALUE_PENALTY = -10
     CARDINALITY_WEIGHT = 10
     KEYWORD_WEIGHT = 25
+
+    MINIMUM_VIABLE_SCORE = 0.0
 
     MAXIMIZE_KEYWORDS = {
         "profit",
@@ -113,7 +117,7 @@ class ObjectiveDetector:
 
             name = column.lower()
 
-            tokens = re.findall(r"[a-zA-Z]+", name)
+            tokens = extract_keyword_tokens(column)
 
             missing_ratio = dataframe[column].isna().mean()
 
@@ -173,11 +177,34 @@ class ObjectiveDetector:
 
         ranked.sort(key=lambda x: x[1], reverse=True)
 
-        objective = ranked[0][0]
-
         best_score = ranked[0][1]
 
-        best_reasons = ranked[0][2]
+        ranking_payload = [
+            {
+                "column": column,
+                "score": round(score, 2),
+                "reasons": reasons,
+            }
+            for column, score, reasons in ranked
+        ]
+
+        if best_score <= self.MINIMUM_VIABLE_SCORE:
+
+            return {
+                "objective": None,
+                "direction": None,
+                "confidence": 0.0,
+                "reason": (
+                    "No suitable business objective could be identified. "
+                    "All numeric columns were disqualified, most commonly "
+                    "for being identifiers rather than business metrics."
+                ),
+                "ranking": ranking_payload,
+            }
+
+        objective = ranked[0][0]
+
+        best_reasons = list(dict.fromkeys(ranked[0][2]))
 
         direction = self._infer_direction(objective)
 
@@ -189,8 +216,6 @@ class ObjectiveDetector:
             ),
         )
 
-        best_reasons = list(dict.fromkeys(best_reasons))
-
         return {
             "objective": objective,
             "direction": direction,
@@ -199,14 +224,7 @@ class ObjectiveDetector:
                 f"'{objective}' was selected based on "
                 f"{', '.join(best_reasons)}."
             ),
-            "ranking": [
-                {
-                    "column": column,
-                    "score": round(score, 2),
-                    "reasons": reasons,
-                }
-                for column, score, reasons in ranked
-            ],
+            "ranking": ranking_payload,
         }
 
     def _infer_direction(
@@ -214,7 +232,7 @@ class ObjectiveDetector:
         column: str,
     ) -> str:
 
-        tokens = re.findall(r"[a-zA-Z]+", column.lower())
+        tokens = extract_keyword_tokens(column)
 
         for token in tokens:
 

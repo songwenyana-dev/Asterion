@@ -4,6 +4,8 @@ import re
 
 import pandas as pd
 
+from .column_tokenizer import extract_keyword_tokens
+
 
 class ConstraintDetector:
     """
@@ -12,7 +14,14 @@ class ConstraintDetector:
     The detector infers business constraints from column names and
     observed values. It returns constraints that can later be translated
     into matrices for SciPy's linear programming solver.
+
+    Behavioral contract shared with DecisionVariableDiscovery: a column
+    already selected as the optimization objective can never also be
+    selected as a constraint. The objective is the quantity being
+    optimized, not a limit placed on the solution.
     """
+
+    OBJECTIVE_PENALTY = -100
 
     CONSTRAINT_KEYWORDS = {
         "capacity": "capacity",
@@ -58,8 +67,19 @@ class ConstraintDetector:
     def detect(
         self,
         dataframe: pd.DataFrame,
-        decision_variables: list[dict],
+        objective: str | None = None,
     ) -> dict:
+        """
+        Identifies columns that structurally look like business
+        constraints. This method owns detection only -- it never
+        decides which decision variable(s) a constraint governs or at
+        what coefficient. That is the exclusive responsibility of
+        ConstraintCoefficientEstimator, downstream. Coupling
+        detection to decision-variable count (as this class
+        previously did, to fabricate a uniform coefficient row) was
+        an SRP violation: it made this detector responsible for
+        solver mathematics it has no evidence to justify.
+        """
 
         numeric_columns = dataframe.select_dtypes(include="number").columns.tolist()
 
@@ -67,13 +87,12 @@ class ConstraintDetector:
 
         rankings = []
 
-        variable_count = len(decision_variables)
-
         for column in numeric_columns:
 
             result = self._score(
                 dataframe,
                 column,
+                objective,
             )
 
             rankings.append(
@@ -94,7 +113,6 @@ class ConstraintDetector:
                     "type": result["type"],
                     "relation": "<=",
                     "bound": float(dataframe[column].max()),
-                    "coefficients": [1.0] * variable_count,
                     "confidence": result["score"] / 100,
                     "reason": ", ".join(result["reasons"]),
                 }
@@ -115,7 +133,16 @@ class ConstraintDetector:
         self,
         dataframe: pd.DataFrame,
         column: str,
+        objective: str | None,
     ) -> dict[str, object]:
+
+        if objective and column == objective:
+
+            return {
+                "score": self.OBJECTIVE_PENALTY,
+                "type": "objective",
+                "reasons": ["objective column"],
+            }
 
         score = 0.0
 
@@ -155,10 +182,7 @@ class ConstraintDetector:
         # Business semantics
         #
 
-        tokens = re.findall(
-            r"[A-Za-z]+",
-            column_lower,
-        )
+        tokens = extract_keyword_tokens(column)
 
         matched = False
 

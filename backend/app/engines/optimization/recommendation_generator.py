@@ -27,12 +27,20 @@ class RecommendationGenerator:
 
         recommendations = []
 
+        direction = objective["direction"]
+
+        direction_gerund = (
+            direction[:-1] + "ing"
+            if direction.endswith("e")
+            else direction + "ing"
+        )
+
         recommendations.append(
             {
-                "title": f"{objective['direction'].title()} {objective['objective']}",
+                "title": f"{direction.title()} {objective['objective']}",
                 "description": (
                     f"The optimization engine recommends "
-                    f"{objective['direction']}ing "
+                    f"{direction_gerund} "
                     f"'{objective['objective']}' "
                     f"using the computed decision variables."
                 ),

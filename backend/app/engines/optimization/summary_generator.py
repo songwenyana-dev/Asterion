@@ -27,12 +27,20 @@ class SummaryGenerator:
                 "confidence": objective["confidence"],
             }
 
+        direction = objective["direction"]
+
+        direction_gerund = (
+            direction[:-1] + "ing"
+            if direction.endswith("e")
+            else direction + "ing"
+        )
+
         return {
             "objective": objective["objective"],
             "direction": objective["direction"],
             "business_summary": (
                 f"Asterion successfully identified an optimal strategy for "
-                f"{objective['direction']}ing "
+                f"{direction_gerund} "
                 f"{objective['objective']}."
             ),
             "expected_impact": (

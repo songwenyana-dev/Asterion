@@ -5,30 +5,38 @@ import pandas as pd
 
 class OptimizationModelBuilder:
     """
-    Constructs an optimization model from the outputs of the
-    detection engines.
+    Assembles the final solver-ready model from an already-built
+    objective function and an already-built constraint matrix.
 
-    Responsibilities
-    ----------------
-    - Build the mathematical objective.
-    - Build decision variables.
-    - Build constraints.
-    - Infer optimization family.
-    - Produce a solver-ready model.
+    This class does not build the objective vector's coefficients
+    (owned by ObjectiveFunctionBuilder, sourced from
+    ObjectiveWeightEstimator) and does not build the constraint
+    matrix's coefficients (owned by ConstraintMatrixBuilder, sourced
+    from ConstraintCoefficientEstimator). Its own responsibilities:
+
+    - Build decision variable bounds.
+    - Encode the compiled objective function into a solver-ready
+      objective vector, including sign flipping for maximize
+      problems -- solver-specific translation, not business math.
+    - Infer optimization family and select a solver, based on the
+      ACTIVE constraint count (constraints that actually reached the
+      solver-ready matrix), not the raw detected count, since a
+      detected-but-unmodelable constraint has no effect on solvability.
+    - Produce the final model dict.
     """
 
     def build(
         self,
         dataframe: pd.DataFrame,
-        objective: dict,
+        objective_function: dict,
         variables: dict,
-        constraints: dict,
+        constraint_matrix: dict,
     ) -> dict:
 
         optimization_type = self._infer_problem_type(
-            objective,
+            objective_function,
             variables,
-            constraints,
+            constraint_matrix,
         )
 
         solver = self._select_solver(
@@ -36,9 +44,9 @@ class OptimizationModelBuilder:
         )
 
         model_ready = self._validate_model(
-            objective=objective,
+            objective_function=objective_function,
             variables=variables,
-            constraints=constraints,
+            constraint_matrix=constraint_matrix,
         )
 
         variable_bounds = self._build_variable_bounds(
@@ -46,16 +54,8 @@ class OptimizationModelBuilder:
         )
 
         objective_vector = self._build_objective_vector(
-            objective=objective,
+            objective_function=objective_function,
             variables=variables,
-        )
-
-        constraint_matrix = self._build_constraint_matrix(
-            constraints,
-        )
-
-        constraint_bounds = self._build_constraint_bounds(
-            constraints,
         )
 
         variable_names = self._build_variable_names(
@@ -63,37 +63,37 @@ class OptimizationModelBuilder:
         )
 
         return {
-            "objective": objective,
+            "objective_function": objective_function,
             "variables": variables,
-            "constraints": constraints,
+            "constraint_matrix_result": constraint_matrix,
             "optimization_type": optimization_type,
             "solver": solver,
             "model_ready": model_ready,
             "variable_names": variable_names,
             "variable_bounds": variable_bounds,
             "objective_vector": objective_vector,
-            "constraint_matrix": constraint_matrix,
-            "constraint_bounds": constraint_bounds,
+            "constraint_matrix": constraint_matrix["constraint_matrix"],
+            "constraint_bounds": constraint_matrix["constraint_bounds"],
         }
 
     def _infer_problem_type(
         self,
-        objective: dict,
+        objective_function: dict,
         variables: dict,
-        constraints: dict,
+        constraint_matrix: dict,
     ) -> str:
 
         variable_count = variables.get("count", 0)
 
-        constraint_count = constraints.get("count", 0)
+        active_constraint_count = len(constraint_matrix.get("active_constraints", []))
 
-        direction = objective.get("direction")
+        direction = objective_function.get("direction")
 
         if variable_count == 0:
 
             return "No Optimization Problem"
 
-        if constraint_count == 0:
+        if active_constraint_count == 0:
 
             return "Unconstrained Optimization"
 
@@ -170,63 +170,57 @@ class OptimizationModelBuilder:
 
     def _build_objective_vector(
         self,
-        objective: dict,
+        objective_function: dict,
         variables: dict,
     ) -> list[float]:
+        """
+        Encode the compiled objective function's coefficients into a
+        solver-ready vector. Sign flipping for maximize problems is
+        solver-specific translation, not business math -- the
+        coefficients themselves are never re-derived here.
 
-        direction = objective["direction"]
-        objective_name = objective["objective"]
+        Raises:
+            ValueError: If the objective function's variable order
+                does not match the variable selector's output.
+        """
 
-        vector = []
+        direction = objective_function["direction"]
 
-        for variable in variables["variables"]:
+        coefficients = objective_function["coefficients"]
 
-            if variable["name"] == objective_name:
-                coefficient = 1.0
-            else:
-                coefficient = 0.0
-
-            if direction == "maximize":
-                coefficient *= -1
-
-            vector.append(coefficient)
-
-        return vector
-
-    def _build_constraint_matrix(
-        self,
-        constraints: dict,
-    ) -> list[list[float]]:
-
-        return [
-            constraint["coefficients"]
-            for constraint in constraints["constraints"]
+        expected_variable_names = [
+            variable["name"]
+            for variable in variables["variables"]
         ]
 
-    def _build_constraint_bounds(
-        self,
-        constraints: dict,
-    ) -> list[float]:
+        if objective_function["variable_names"] != expected_variable_names:
 
-        return [
-            constraint["bound"]
-            for constraint in constraints["constraints"]
-        ]
+            raise ValueError(
+                "Objective function variable order does not match "
+                "the variable selector output. Coefficients cannot "
+                "be safely aligned to decision variables."
+            )
+
+        if direction == "maximize":
+
+            return [coefficient * -1 for coefficient in coefficients]
+
+        return list(coefficients)
 
     def _validate_model(
         self,
-        objective: dict,
+        objective_function: dict,
         variables: dict,
-        constraints: dict,
+        constraint_matrix: dict,
     ) -> bool:
 
-        if objective.get("objective") is None:
+        if objective_function.get("objective_name") is None:
             return False
 
         if variables.get("count", 0) == 0:
             return False
 
-        if constraints.get("count", 0) == 0:
+        if len(constraint_matrix.get("active_constraints", [])) == 0:
             return False
 
         return True

@@ -8,7 +8,15 @@ class DecisionVariableDiscovery:
     Discovers variables that management can directly control.
 
     This component replaces the old VariableSelector over time.
+
+    Behavioral contract preserved from VariableSelector: a column
+    already selected as the optimization objective can never also
+    be selected as a decision variable. A quantity cannot
+    simultaneously be the thing being optimized and something the
+    solver is free to change.
     """
+
+    OBJECTIVE_PENALTY = -100.0
 
     CONTROL_KEYWORDS = {
         "price",
@@ -36,6 +44,7 @@ class DecisionVariableDiscovery:
     def discover(
         self,
         dataframe: pd.DataFrame,
+        objective: str | None = None,
     ) -> dict:
 
         numeric_columns = dataframe.select_dtypes(include="number").columns.tolist()
@@ -49,6 +58,7 @@ class DecisionVariableDiscovery:
             result = self._score_column(
                 dataframe=dataframe,
                 column=column,
+                objective=objective,
             )
 
             if result["score"] > 0:
@@ -90,7 +100,15 @@ class DecisionVariableDiscovery:
         self,
         dataframe: pd.DataFrame,
         column: str,
+        objective: str | None,
     ) -> dict[str, object]:
+
+        if objective and column == objective:
+
+            return {
+                "score": self.OBJECTIVE_PENALTY,
+                "reasons": ["objective column"],
+            }
 
         identifier_keywords = {
             "id",

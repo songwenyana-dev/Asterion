@@ -45,7 +45,7 @@ Those belong in higher layers.
 
 from typing import Optional
 
-from .business_concept import BusinessConcept
+from ..model.business_concept import BusinessConcept
 
 
 # ---------------------------------------------------------------------------

@@ -10,8 +10,10 @@ class OptimizationSolver:
     """
     Solves linear optimization problems using SciPy.
 
-    The solver receives outputs from the ObjectiveDetector,
-    VariableSelector and ConstraintDetector.
+    The solver receives a solver-ready model produced by
+    ModelBuilder, which itself consumes the compiled objective
+    function from ObjectiveFunctionBuilder and the compiled
+    constraint matrix from ConstraintMatrixBuilder.
     """
 
     def solve(
@@ -19,11 +21,9 @@ class OptimizationSolver:
         model: dict,
     ) -> dict:
 
-        objective = model["objective"]
+        objective_function = model["objective_function"]
 
         variables = model["variables"]["variables"]
-
-        constraints = model["constraints"]["constraints"]
 
         objective_vector = model["objective_vector"]
 
@@ -32,8 +32,6 @@ class OptimizationSolver:
         constraint_bounds = model["constraint_bounds"]
 
         variable_bounds = model["variable_bounds"]
-
-        solver = model["solver"]
 
         if not variables:
 
@@ -67,7 +65,11 @@ class OptimizationSolver:
                 "message": result.message,
             }
 
-        objective_value = result.fun
+        objective_value = (
+            -result.fun
+            if objective_function["direction"] == "maximize"
+            else result.fun
+        )
 
         decision_variables = {
             variables[i]["name"]: round(float(result.x[i]), 4)

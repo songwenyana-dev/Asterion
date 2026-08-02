@@ -3,11 +3,11 @@ from __future__ import annotations
 import pandas as pd
 
 from .business_problem_discovery import BusinessProblemDiscovery
-from .constraint_detector import ConstraintDetector
-from .decision_variable_discovery import DecisionVariableDiscovery
 from .model_builder import OptimizationModelBuilder
-from .objective_detector import ObjectiveDetector
 from .objective_function_builder import ObjectiveFunctionBuilder
+from .objective_weight_estimator import ObjectiveWeightEstimator
+from .constraint_coefficient_estimator import ConstraintCoefficientEstimator
+from .constraint_matrix_builder import ConstraintMatrixBuilder
 from .recommendation_generator import RecommendationGenerator
 from .summary_generator import SummaryGenerator
 from .variable_selector import VariableSelector
@@ -22,28 +22,44 @@ class OptimizationEngine:
     Pipeline
 
     Objective Detection
-            ↓
+            |
     Variable Selection
-            ↓
+            |
     Constraint Detection
-            ↓
+            |
+    Objective Weight Estimation   -> Objective Function Builder
+            |
+    Constraint Coefficient Estimation -> Constraint Matrix Builder
+            |
+    Model Builder
+            |
     Linear Programming
-            ↓
+            |
     Recommendations
-            ↓
+            |
     Executive Summary
+
+    The solver is gated on model["model_ready"], not
+    readiness["ready"]. Readiness scores structural detection (did
+    this dataset LOOK like it has an objective/variables/constraints).
+    model_ready reflects what actually survived into a solvable model
+    (e.g. a detected constraint can still be excluded by
+    ConstraintMatrixBuilder for lacking structural evidence tying it
+    to any decision variable). These two signals can legitimately
+    diverge, and the solver must never run on a model that isn't
+    actually ready just because the dataset structurally looked
+    promising.
     """
 
     def __init__(self):
 
-        self.objective_detector = ObjectiveDetector()
-
         self.variable_selector = VariableSelector()
 
-        self.constraint_detector = ConstraintDetector()
         self.model_builder = OptimizationModelBuilder()
-        self.decision_variable_discovery = DecisionVariableDiscovery()
         self.objective_function_builder = ObjectiveFunctionBuilder()
+        self.objective_weight_estimator = ObjectiveWeightEstimator()
+        self.constraint_coefficient_estimator = ConstraintCoefficientEstimator()
+        self.constraint_matrix_builder = ConstraintMatrixBuilder()
         self.business_problem_discovery = BusinessProblemDiscovery()
 
         self.optimization_solver = OptimizationSolver()
@@ -57,34 +73,69 @@ class OptimizationEngine:
     def optimize(
         self,
         dataframe: pd.DataFrame,
+        weight_estimation: dict | None = None,
+        coefficient_estimation: dict | None = None,
     ) -> dict:
+        """
+        Run the full optimization pipeline on a dataset.
+
+        Args:
+            dataframe: The source dataset to optimize over.
+            weight_estimation: Optional pre-computed objective weight
+                estimation. When omitted, ObjectiveWeightEstimator
+                runs automatically.
+            coefficient_estimation: Optional pre-computed constraint
+                coefficient estimation. When omitted,
+                ConstraintCoefficientEstimator runs automatically.
+
+        Returns:
+            A dictionary containing the objective, variables,
+            constraints, constraint_matrix, solved model, readiness
+            assessment, solution, recommendations, and executive
+            summary.
+        """
 
         problem = self.business_problem_discovery.discover(
             dataframe=dataframe,
         )
 
-        objective = self.objective_detector.detect(
-            dataframe
-        )
+        objective = problem["objective"]
+        variables_result = problem["variables"]
+        constraints_result = problem["constraints"]
 
-        variables_result = self.decision_variable_discovery.discover(
-            dataframe=dataframe,
-        )
+        if weight_estimation is None:
+
+            weight_estimation = self.objective_weight_estimator.estimate(
+                dataframe=dataframe,
+                objective=objective,
+                variables=variables_result,
+            )
 
         objective_function = self.objective_function_builder.build(
-            dataframe=dataframe,
-            variables=variables_result,
-        )
-
-        constraints_result = self.constraint_detector.detect(
-            dataframe=dataframe,
-            decision_variables=variables_result["variables"],
-        )
-        model = self.model_builder.build(
-            dataframe=dataframe,
             objective=objective,
             variables=variables_result,
+            weight_estimation=weight_estimation,
+        )
+
+        if coefficient_estimation is None:
+
+            coefficient_estimation = self.constraint_coefficient_estimator.estimate(
+                dataframe=dataframe,
+                constraints=constraints_result,
+                variables=variables_result,
+            )
+
+        constraint_matrix_result = self.constraint_matrix_builder.build(
             constraints=constraints_result,
+            variables=variables_result,
+            coefficient_estimation=coefficient_estimation,
+        )
+
+        model = self.model_builder.build(
+            dataframe=dataframe,
+            objective_function=objective_function,
+            variables=variables_result,
+            constraint_matrix=constraint_matrix_result,
         )
 
         readiness = self.readiness_engine.evaluate(
@@ -93,7 +144,7 @@ class OptimizationEngine:
             constraints=constraints_result,
         )
 
-        if readiness["ready"]:
+        if model["model_ready"]:
 
             solution = self.optimization_solver.solve(
                 model=model,
@@ -107,7 +158,16 @@ class OptimizationEngine:
                 "objective_value": None,
                 "decision_variables": {},
                 "slack": [],
-                "message": readiness["summary"],
+                "message": (
+                    readiness["summary"]
+                    if not readiness["ready"]
+                    else (
+                        "Dataset appeared structurally ready, but no "
+                        "detected constraint could be tied to a decision "
+                        "variable with sufficient evidence. See "
+                        "constraint_matrix.excluded_constraints for detail."
+                    )
+                ),
             }
 
         recommendations = self.recommendation_generator.generate(
@@ -138,5 +198,6 @@ class OptimizationEngine:
 
             "executive_summary": executive_summary,
             "objective_function": objective_function,
+            "constraint_matrix": constraint_matrix_result,
             "problem": problem,
         }
