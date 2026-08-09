@@ -15,6 +15,9 @@ from app.engines.forecasting_engine import ForecastingEngine
 
 from app.engines.optimization import OptimizationEngine
 
+from app.value_objects.analysis_execution import AnalysisExecution
+from app.value_objects.orchestration_result import OrchestrationResult
+
 
 class AsterionOrchestrator:
     """
@@ -114,6 +117,22 @@ class AsterionOrchestrator:
             recommendations=recommendations
         )
 
+        # ------------------------------------------------------------------
+        # Build AnalysisExecution from raw engine outputs
+        # ------------------------------------------------------------------
+
+        execution = AnalysisExecution(
+            optimization=optimization,
+            forecasting=forecasting,
+            statistics=statistics,
+            discovery=discoveries,
+            intelligence=executive_summary,
+        )
+
+        # ------------------------------------------------------------------
+        # Build dashboard
+        # ------------------------------------------------------------------
+
         dashboard = self.dashboard_engine.build(
             dataset_id=dataset_id,
             filename=filename,
@@ -131,4 +150,11 @@ class AsterionOrchestrator:
             optimization=optimization,
         )
 
-        return dashboard
+        # ------------------------------------------------------------------
+        # Return canonical result
+        # ------------------------------------------------------------------
+
+        return OrchestrationResult(
+            analysis_execution=execution,
+            dashboard=dashboard,
+        )
