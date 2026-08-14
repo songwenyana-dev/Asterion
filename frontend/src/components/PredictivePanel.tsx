@@ -1,5 +1,7 @@
+import type { DashboardSchema } from "../types/dashboard";
+
 interface Props {
-    dashboard: any;
+    dashboard: DashboardSchema | null;
 }
 
 export default function PredictivePanel({ dashboard }: Props) {

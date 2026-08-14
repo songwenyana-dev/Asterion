@@ -35,27 +35,34 @@ async def upload_dataset(
     and generate the complete Asterion Dashboard.
     """
 
-    # Validate upload
     if not await upload_service.validate_upload(file):
         raise HTTPException(
             status_code=400,
-            detail="Only CSV and Excel files are supported."
+            detail="Only CSV and Excel files under 100MB are supported."
         )
 
-    # Store dataset
-    storage = await dataset_storage.save(file)
+    try:
+        storage = await dataset_storage.save(file)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
 
-    # Read dataset
-    dataframe = await dataset_reader.read(file)
+    try:
+        dataframe = await dataset_reader.read(file)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to read dataset: {exc}"
+        )
 
-    # Generate dashboard
     dashboard = orchestrator.process(
         dataframe=dataframe,
         dataset_id=storage["dataset_id"],
         filename=file.filename
     )
 
-    # Register dataset
     dataset_service.create_dataset(
         db=db,
         dataset_id=storage["dataset_id"],
@@ -66,16 +73,6 @@ async def upload_dataset(
         columns=dashboard["overview"]["columns"],
     )
 
-    print("========== DASHBOARD TYPE ==========")
-    print(type(dashboard))
-    print(dashboard.keys())
-    print("====================================")
-
     response = DashboardSchema.model_validate(dashboard)
-
-    print("========== API RESPONSE ==========")
-    print(response.model_dump().keys())
-    print(response.model_dump()["optimization"])
-    print("==================================")
 
     return response

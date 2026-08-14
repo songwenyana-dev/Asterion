@@ -139,7 +139,7 @@ class PredictiveEngine:
         ).columns.tolist()
 
         categorical_features = feature_df.select_dtypes(
-            include=["object", "category"]
+            include=["string", "object", "category"]
         ).columns.tolist()
 
         if not numeric_features and not categorical_features:

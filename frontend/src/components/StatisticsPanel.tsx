@@ -1,16 +1,11 @@
+import type { DashboardSchema } from "../types/dashboard";
+
 interface Props {
-    dashboard: any;
+    dashboard: DashboardSchema | null;
 }
 
 
 function StatisticsPanel({ dashboard }: Props) {
-
-
-    console.log(
-        "STATISTICS PANEL DASHBOARD:",
-        dashboard
-    );
-
 
     if (!dashboard) {
 
@@ -31,9 +26,7 @@ function StatisticsPanel({ dashboard }: Props) {
         This helps us debug backend/frontend mismatch.
     */
 
-    const statistics =
-        dashboard.statistics ||
-        dashboard.dashboard?.statistics;
+    const statistics = dashboard.statistics;
 
 
 

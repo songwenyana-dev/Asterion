@@ -12,17 +12,16 @@ import OptimizationPanel from "./components/OptimizationPanel";
 import Visualizations from "./components/Visualizations";
 import ExecutiveSummary from "./components/ExecutiveSummary";
 import Insights from "./components/Insights";
+import ReasoningChains from "./components/ReasoningChains";
+import QuestionAnswering from "./components/QuestionAnswering";
+
+import type { DashboardSchema } from "./types/dashboard";
 
 function App() {
 
-    const [dashboard, setDashboard] = useState<any>(null);
+    const [dashboard, setDashboard] = useState<DashboardSchema | null>(null);
 
-    const handleUploadComplete = (data: any) => {
-
-        console.log("========== APP RECEIVED ==========");
-        console.log(data);
-        console.log(data.optimization);
-        console.log("==================================");
+    const handleUploadComplete = (data: DashboardSchema) => {
 
         setDashboard(data);
 
@@ -95,6 +94,14 @@ function App() {
 
             <Insights
                 dashboard={dashboard}
+            />
+
+            <ReasoningChains
+                dashboard={dashboard}
+            />
+
+            <QuestionAnswering
+                datasetId={dashboard?.dataset?.dataset_id ?? null}
             />
 
         </div>
