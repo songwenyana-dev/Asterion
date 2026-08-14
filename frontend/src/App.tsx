@@ -11,19 +11,29 @@ import ForecastingPanel from "./components/ForecastingPanel";
 import OptimizationPanel from "./components/OptimizationPanel";
 import Visualizations from "./components/Visualizations";
 import Insights from "./components/Insights";
+import ReasoningChains from "./components/ReasoningChains";
+import QuestionAnswering from "./components/QuestionAnswering";
 import ReasoningTimeline from "./components/intelligence/ReasoningTimeline";
 import ExecutiveDecisionBrief from "./components/intelligence/ExecutiveDecisionBrief";
 import InvestorDecisionSummary from "./components/intelligence/InvestorDecisionSummary";
 import BusinessImpactCard from "./components/intelligence/BusinessImpactCard";
 
+import type { DashboardSchema } from "./types/dashboard";
+
 function App() {
-    const [dashboard, setDashboard] = useState<any>(null);
+
+    const [dashboard, setDashboard] = useState<DashboardSchema | null>(null);
     const [intelligence, setIntelligence] = useState<any>(null);
     const [showAdvanced, setShowAdvanced] = useState(false);
 
-    const handleUploadComplete = (data: any) => {
-        setDashboard(data.dashboard ?? data);
-        setIntelligence(data.intelligence ?? null);
+    const handleUploadComplete = (data: DashboardSchema | { dashboard: DashboardSchema; intelligence: any }) => {
+        if ("dashboard" in data && "intelligence" in data) {
+            setDashboard(data.dashboard);
+            setIntelligence(data.intelligence);
+        } else {
+            setDashboard(data);
+            setIntelligence(null);
+        }
     };
 
     return (
@@ -175,6 +185,19 @@ function App() {
                                 </section>
                             </>
                         )}
+                    </>
+                )}
+
+                {/* Reasoning & Q&A Layer */}
+                {dashboard && (
+                    <>
+                        <ReasoningChains
+                            dashboard={dashboard}
+                        />
+
+                        <QuestionAnswering
+                            datasetId={dashboard?.dataset?.dataset_id ?? null}
+                        />
                     </>
                 )}
 

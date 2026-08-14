@@ -1,5 +1,7 @@
+import type { DashboardSchema } from "../types/dashboard";
+
 type Props = {
-    dashboard: any;
+    dashboard: DashboardSchema | null;
 };
 
 export default function OptimizationPanel({ dashboard }: Props) {
@@ -7,13 +9,6 @@ export default function OptimizationPanel({ dashboard }: Props) {
     if (!dashboard) return null;
 
     const optimization = dashboard.optimization;
-
-    console.log("========== OPTIMIZATION PANEL ==========");
-    console.log(dashboard);
-    console.log(dashboard.optimization);
-    console.log("========================================");
-
-    console.log("OPTIMIZATION PANEL:", optimization);
 
     if (!optimization) {
         return (

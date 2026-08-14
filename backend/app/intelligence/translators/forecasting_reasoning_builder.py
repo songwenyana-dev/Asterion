@@ -114,6 +114,28 @@ class ForecastingReasoningBuilder(ReasoningBuilder):
             ),
         )
 
+    def _translate_failure(
+        self,
+        output: Mapping[str, Any],
+    ) -> tuple[ReasoningStep, ...]:
+        """Translate forecasting failure into a warning."""
+        steps: list[ReasoningStep] = []
+
+        reason = output.get("reason")
+        if isinstance(reason, str) and reason:
+            steps.append(
+                self._create_step(
+                    step_id="forecasting_failure_0",
+                    stage=ReasoningStage.EXPLANATION,
+                    step_type=ReasoningStepType.WARNING,
+                    title="Forecasting unavailable",
+                    message=reason,
+                    confidence=0.0,
+                )
+            )
+
+        return tuple(steps)
+
     def _translate_selection_reasons(
         self,
         output: Mapping[str, Any],

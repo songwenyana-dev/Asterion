@@ -18,6 +18,27 @@ class OverviewSchema(BaseModel):
     memory_usage_kb: float
     numeric_columns: list[str]
     categorical_columns: list[str]
+    completeness_percent: float
+
+
+class EvidenceSchema(BaseModel):
+    evidence_type: str
+    description: str
+    source: str
+    value: Any = None
+    confidence: float = 1.0
+    is_heuristic: bool = False
+
+
+class ReasoningChainSchema(BaseModel):
+    observation: str
+    evidence: list[EvidenceSchema]
+    interpretation: str
+    implication: str
+    recommendation: str
+    confidence: float
+    is_causal: bool = False
+    limitations: list[str] = []
 
 
 class DashboardSchema(BaseModel):
@@ -47,3 +68,9 @@ class DashboardSchema(BaseModel):
     visualizations: dict[str, Any]
 
     report: dict[str, Any]
+
+    reasoning_chains: list[ReasoningChainSchema] = []
+
+    evidence_registry: list[EvidenceSchema] = []
+
+    execution_context: dict[str, Any] = {}

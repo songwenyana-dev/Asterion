@@ -2,7 +2,7 @@ import pandas as pd
 from pandas.api.types import (
     is_datetime64_any_dtype,
     is_numeric_dtype,
-    is_object_dtype,
+    is_string_dtype,
 )
 
 
@@ -59,7 +59,7 @@ class DiscoveryEngine:
             if is_numeric_dtype(series):
                 discoveries["numeric_columns"].append(column)
 
-            if is_object_dtype(series):
+            if is_string_dtype(series):
                 discoveries["categorical_columns"].append(column)
 
             if unique == 2:

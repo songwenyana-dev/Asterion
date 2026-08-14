@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import api from "../api/asterion";
 
+import type { DashboardSchema } from "../types/dashboard";
+
 type Props = {
-    dashboard: any;
+    dashboard: DashboardSchema | null;
 };
 
 function DatasetExplorer({ dashboard }: Props) {

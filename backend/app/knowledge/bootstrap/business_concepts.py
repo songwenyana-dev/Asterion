@@ -1,3 +1,17 @@
+from ..model.business_concept import BusinessConcept, Provenance, SemanticType
+from .metadata.metadata_keys import MetadataKeys as _K
+from .metadata.domain import Domain as _D
+from .metadata.concept_kind import ConceptKind as _CK
+from .metadata.measurement import Measurement as _M
+from .metadata.aggregation import Aggregation as _A
+from .metadata.temporal_type import TemporalType as _T
+
+_BOOTSTRAP = Provenance(
+    source="manual_bootstrap",
+    evidence={"method": "manual_bootstrap", "rationale": "Core business concept"},
+    confidence=1.0,
+)
+
 # ===========================================================================
 # FINANCE — Complete Domain
 # ===========================================================================
@@ -603,6 +617,160 @@ FINANCE_LIABILITY = BusinessConcept(
         _K.KIND: _CK.MEASURE,
         _K.MEASUREMENT: _M.CURRENCY,
         _K.AGGREGATION: _A.SUM,
+    },
+    provenance=_BOOTSTRAP,
+)
+
+# ===========================================================================
+# HUMAN RESOURCES — Employee & Compensation Domain
+# ===========================================================================
+
+HR_SALARY = BusinessConcept(
+    id="human_resources.salary",
+    name="Salary",
+    description=(
+        "Monetary compensation paid to an employee for work performed. "
+        "Typically expressed as annual or periodic amounts before or after "
+        "deductions depending on context."
+    ),
+    semantic_type=SemanticType.METRIC,
+    aliases=frozenset({
+        "salary",
+        "salaries",
+        "compensation",
+        "pay",
+        "wage",
+        "wages",
+        "annual_salary",
+        "base_salary",
+        "gross_salary",
+    }),
+    metadata={
+        _K.DOMAIN: _D.HUMAN_RESOURCES,
+        _K.KIND: _CK.MEASURE,
+        _K.MEASUREMENT: _M.CURRENCY,
+        _K.AGGREGATION: _A.MEAN,
+    },
+    provenance=_BOOTSTRAP,
+)
+
+HR_EMPLOYEE = BusinessConcept(
+    id="human_resources.employee",
+    name="Employee",
+    description=(
+        "An individual employed by the organization. Employees are distinct "
+        "entities with identity, roles, and compensation."
+    ),
+    semantic_type=SemanticType.ENTITY,
+    aliases=frozenset({
+        "employee",
+        "employees",
+        "staff",
+        "worker",
+        "personnel",
+        "headcount",
+    }),
+    metadata={
+        _K.DOMAIN: _D.HUMAN_RESOURCES,
+        _K.KIND: _CK.IDENTIFIER,
+        _K.MEASUREMENT: _M.COUNT,
+        _K.AGGREGATION: _A.COUNT,
+    },
+    provenance=_BOOTSTRAP,
+)
+
+HR_DEPARTMENT = BusinessConcept(
+    id="human_resources.department",
+    name="Department",
+    description=(
+        "A functional unit within the organization that groups employees "
+        "by specialization, function, or operational responsibility."
+    ),
+    semantic_type=SemanticType.ENTITY,
+    aliases=frozenset({
+        "department",
+        "dept",
+        "division",
+        "unit",
+        "team",
+        "function",
+    }),
+    metadata={
+        _K.DOMAIN: _D.HUMAN_RESOURCES,
+        _K.KIND: _CK.DIMENSION,
+        _K.MEASUREMENT: _M.TEXT,
+        _K.AGGREGATION: _A.COUNT,
+    },
+    provenance=_BOOTSTRAP,
+)
+
+HR_AGE = BusinessConcept(
+    id="human_resources.age",
+    name="Age",
+    description=(
+        "The age of an employee in years. Used for demographic analysis, "
+        "compensation benchmarking, and workforce planning."
+    ),
+    semantic_type=SemanticType.METRIC,
+    aliases=frozenset({
+        "age",
+        "years_old",
+        "employee_age",
+    }),
+    metadata={
+        _K.DOMAIN: _D.HUMAN_RESOURCES,
+        _K.KIND: _CK.MEASURE,
+        _K.MEASUREMENT: _M.QUANTITY,
+        _K.AGGREGATION: _A.MEAN,
+    },
+    provenance=_BOOTSTRAP,
+)
+
+HR_EMPLOYEE_ID = BusinessConcept(
+    id="human_resources.employee_id",
+    name="Employee ID",
+    description=(
+        "A unique identifier assigned to each employee. Used to "
+        "distinguish individuals in HR records, payroll, and "
+        "organizational systems."
+    ),
+    semantic_type=SemanticType.ENTITY,
+    aliases=frozenset({
+        "employeeid",
+        "employee_id",
+        "emp_id",
+        "worker_id",
+        "staff_id",
+        "id",
+    }),
+    metadata={
+        _K.DOMAIN: _D.HUMAN_RESOURCES,
+        _K.KIND: _CK.IDENTIFIER,
+        _K.MEASUREMENT: _M.NONE,
+        _K.AGGREGATION: _A.COUNT,
+    },
+    provenance=_BOOTSTRAP,
+)
+
+HR_EMPLOYEE_NAME = BusinessConcept(
+    id="human_resources.employee_name",
+    name="Employee Name",
+    description=(
+        "The full name of an employee. A descriptive attribute used for "
+        "identification and reporting, not typically used for aggregation."
+    ),
+    semantic_type=SemanticType.ENTITY,
+    aliases=frozenset({
+        "name",
+        "employee_name",
+        "full_name",
+        "person_name",
+    }),
+    metadata={
+        _K.DOMAIN: _D.HUMAN_RESOURCES,
+        _K.KIND: _CK.ATTRIBUTE,
+        _K.MEASUREMENT: _M.TEXT,
+        _K.AGGREGATION: _A.NONE,
     },
     provenance=_BOOTSTRAP,
 )

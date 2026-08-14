@@ -7,7 +7,13 @@ from fastapi import UploadFile
 class DatasetStorage:
     """
     Responsible for permanently storing uploaded datasets.
+
+    Security:
+        - Enforces maximum file size.
+        - Generates random dataset IDs to prevent filename guessing.
     """
+
+    MAX_FILE_SIZE = 100 * 1024 * 1024
 
     def __init__(self):
 
@@ -28,6 +34,12 @@ class DatasetStorage:
         destination = self.storage_path / filename
 
         contents = await file.read()
+
+        if len(contents) > self.MAX_FILE_SIZE:
+            raise ValueError(
+                f"File too large: {len(contents)} bytes "
+                f"(max {self.MAX_FILE_SIZE})"
+            )
 
         with open(destination, "wb") as output:
             output.write(contents)

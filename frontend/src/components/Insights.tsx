@@ -1,5 +1,7 @@
+import type { DashboardSchema } from "../types/dashboard";
+
 type Props = {
-    dashboard: any;
+    dashboard: DashboardSchema | null;
 };
 
 function Insights({ dashboard }: Props) {

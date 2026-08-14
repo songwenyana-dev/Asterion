@@ -80,20 +80,28 @@ async def upload_dataset(
 ):
     """Upload a dataset and generate the complete Asterion intelligence."""
 
-    # Validate upload
     if not await upload_service.validate_upload(file):
         raise HTTPException(
             status_code=400,
-            detail="Only CSV and Excel files are supported.",
+            detail="Only CSV and Excel files under 100MB are supported."
         )
 
-    # Store dataset
-    storage = await dataset_storage.save(file)
+    try:
+        storage = await dataset_storage.save(file)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
 
-    # Read dataset
-    dataframe = await dataset_reader.read(file)
+    try:
+        dataframe = await dataset_reader.read(file)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to read dataset: {exc}"
+        )
 
-    # Execute engines
     result = orchestrator.process(
         dataframe=dataframe,
         dataset_id=storage["dataset_id"],

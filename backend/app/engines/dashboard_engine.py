@@ -57,6 +57,9 @@ class DashboardEngine:
 
                 "categorical_columns":
                     profile["categorical_columns"],
+
+                "completeness_percent":
+                    executive_summary.get("completeness_percent", 0.0),
             },
 
             "statistics":

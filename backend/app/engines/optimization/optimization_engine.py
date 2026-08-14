@@ -144,31 +144,10 @@ class OptimizationEngine:
             constraints=constraints_result,
         )
 
-        if model["model_ready"]:
-
-            solution = self.optimization_solver.solve(
-                model=model,
-            )
-
-        else:
-
-            solution = {
-                "success": False,
-                "status": "Not Applicable",
-                "objective_value": None,
-                "decision_variables": {},
-                "slack": [],
-                "message": (
-                    readiness["summary"]
-                    if not readiness["ready"]
-                    else (
-                        "Dataset appeared structurally ready, but no "
-                        "detected constraint could be tied to a decision "
-                        "variable with sufficient evidence. See "
-                        "constraint_matrix.excluded_constraints for detail."
-                    )
-                ),
-            }
+        solution = self._solve_or_degrade(
+            model=model,
+            readiness=readiness,
+        )
 
         recommendations = self.recommendation_generator.generate(
             objective=objective,
@@ -201,3 +180,65 @@ class OptimizationEngine:
             "constraint_matrix": constraint_matrix_result,
             "problem": problem,
         }
+
+    def _solve_or_degrade(
+        self,
+        model: dict,
+        readiness: dict,
+    ) -> dict:
+        """
+        Solve only when the optimization problem is genuinely ready.
+
+        The solver must not run merely because the model is structurally
+        valid. Readiness reflects whether the dataset contains enough
+        business structure to produce a meaningful optimization. A
+        mathematically valid but semantically meaningless optimization
+        (e.g., maximizing Age under an Age constraint) is worse than
+        no optimization at all.
+
+        Args:
+            model: Solver-ready model from ModelBuilder.
+            readiness: Readiness assessment from OptimizationReadinessEngine.
+
+        Returns:
+            A solution dict. If not ready, the solution indicates failure
+            with an honest message explaining why.
+        """
+        if not readiness.get("ready"):
+            return {
+                "success": False,
+                "status": "Not Ready",
+                "objective_value": None,
+                "decision_variables": {},
+                "slack": [],
+                "message": readiness.get(
+                    "summary",
+                    "Dataset is not suitable for optimization.",
+                ),
+                "readiness_score": readiness.get("score"),
+                "readiness_reasons": readiness.get("reasons", []),
+            }
+
+        if not model.get("model_ready"):
+            return {
+                "success": False,
+                "status": "Model Not Ready",
+                "objective_value": None,
+                "decision_variables": {},
+                "slack": [],
+                "message": (
+                    "Dataset appeared structurally ready, but no detected "
+                    "constraint could be tied to a decision variable with "
+                    "sufficient evidence. See constraint_matrix."
+                    "excluded_constraints for detail."
+                ),
+                "readiness_score": readiness.get("score"),
+                "readiness_reasons": readiness.get("reasons", []),
+            }
+
+        solution = self.optimization_solver.solve(model=model)
+
+        solution["readiness_score"] = readiness.get("score")
+        solution["readiness_reasons"] = readiness.get("reasons", [])
+
+        return solution

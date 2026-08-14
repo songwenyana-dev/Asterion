@@ -1,10 +1,12 @@
+import type { DashboardSchema } from "../types/dashboard";
+
 type Props = {
-    dashboard: any;
+    dashboard: DashboardSchema | null;
 };
 
 function KPICards({ dashboard }: Props) {
 
-    const healthScore = dashboard?.executive_summary?.dataset_health_score;
+    const healthScore = dashboard?.executive_summary?.dataset_health_score ?? 0;
     const healthLabel = healthScore >= 90 ? "Excellent" : healthScore >= 75 ? "Good" : healthScore >= 60 ? "Fair" : "Needs Attention";
 
     const cards = [
